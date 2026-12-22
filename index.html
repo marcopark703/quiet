@@ -554,8 +554,16 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
       </div>
       <div class="preset-grid" id="presetGrid" role="group" aria-label="사운드 프리셋">
 
-        <button class="preset-card is-selected" type="button" data-preset="brown" aria-pressed="true">
+        <button class="preset-card is-selected" type="button" data-preset="bowl" aria-pressed="true">
           <span class="card-top"><span class="card-no">01</span><span class="card-dot" aria-hidden="true"></span></span>
+          <span class="card-visual visual-bowl" aria-hidden="true"><i></i></span>
+          <span class="card-name">Zen Bowl</span>
+          <span class="card-ko">실제 티베트 싱잉볼 녹음 · 깊은 여운</span>
+          <span class="card-tag">BOWL &amp; OVERTONES</span>
+        </button>
+
+        <button class="preset-card" type="button" data-preset="brown" aria-pressed="false">
+          <span class="card-top"><span class="card-no">02</span><span class="card-dot" aria-hidden="true"></span></span>
           <span class="card-visual visual-brown" aria-hidden="true"><i></i></span>
           <span class="card-name">Deep Brown</span>
           <span class="card-ko">낮고 깊은 브라운 노이즈</span>
@@ -563,19 +571,11 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
         </button>
 
         <button class="preset-card" type="button" data-preset="pink" aria-pressed="false">
-          <span class="card-top"><span class="card-no">02</span><span class="card-dot" aria-hidden="true"></span></span>
+          <span class="card-top"><span class="card-no">03</span><span class="card-dot" aria-hidden="true"></span></span>
           <span class="card-visual visual-pink" aria-hidden="true"><i></i><i></i></span>
           <span class="card-name">Pink Drift</span>
           <span class="card-ko">부드럽게 번지는 핑크 노이즈</span>
           <span class="card-tag">SOFT &amp; DRIFTING</span>
-        </button>
-
-        <button class="preset-card" type="button" data-preset="bowl" aria-pressed="false">
-          <span class="card-top"><span class="card-no">03</span><span class="card-dot" aria-hidden="true"></span></span>
-          <span class="card-visual visual-bowl" aria-hidden="true"><i></i></span>
-          <span class="card-name">Zen Bowl</span>
-          <span class="card-ko">실제 티베트 싱잉볼 녹음 · 깊은 여운</span>
-          <span class="card-tag">BOWL &amp; OVERTONES</span>
         </button>
 
         <button class="preset-card" type="button" data-preset="sunset" aria-pressed="false">
@@ -642,8 +642,8 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
         <div class="field">
           <div class="field-label" id="srSoundLabel">기상 사운드</div>
           <div class="chip-row" id="srSoundChips" role="group" aria-labelledby="srSoundLabel">
-            <button class="chip" type="button" data-sound="wind" aria-pressed="true">자연의 바람결</button>
-            <button class="chip" type="button" data-sound="bowl" aria-pressed="false">싱잉볼</button>
+            <button class="chip" type="button" data-sound="bowl" aria-pressed="true">싱잉볼</button>
+            <button class="chip" type="button" data-sound="wind" aria-pressed="false">자연의 바람결</button>
             <button class="chip" type="button" data-sound="pink" aria-pressed="false">핑크 노이즈</button>
             <button class="chip" type="button" data-sound="brown" aria-pressed="false">Deep Brown</button>
           </div>
@@ -730,14 +730,14 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
   const STORE_KEY = 'quiet.prefs.v01';
 
   const state = {
-    preset: 'brown',
+    preset: 'bowl',
     playing: false,
     timerMin: 0,          // 0 = 계속
     dim: true,
     breath: true,
     volume: 60,
     wakeTime: '06:30',
-    wakeSound: 'wind',
+    wakeSound: 'bowl',
     wakeRamp: 10,
     sessionStart: 0,
     sessionEnd: 0,
