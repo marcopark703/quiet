@@ -346,14 +346,16 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
 .dim-overlay.visible{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .9s ease;}
 .dim-stage{position:absolute;inset:0;background:#000;}
 .dim-glow{
-  position:absolute;inset:-12%;
-  background:radial-gradient(circle 58vmin at 50% 50%,
-    var(--dim-core,#FFB262) 0%,
-    var(--dim-mid,#7c3a14) 36%,
-    var(--dim-edge,#1c0803) 68%,
-    #000 100%);
-  animation:dimBreath 10.9s ease-in-out infinite alternate;
-  will-change:transform,filter;
+  position:absolute;inset:0;
+  background:linear-gradient(165deg, var(--dim-core,#9E4F1D) 0%, var(--dim-mid,#4F1E10) 58%, var(--dim-edge,#160704) 100%);
+  animation:dimBreathA 11s ease-in-out infinite alternate;
+  will-change:opacity,filter;
+}
+.dim-glow::before{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(195deg, var(--dim-mid,#4F1E10) 0%, var(--dim-core,#9E4F1D) 52%, var(--dim-edge,#120503) 100%);
+  animation:dimBreathB 11s ease-in-out infinite alternate;
+  will-change:opacity;
 }
 .dim-hint{
   position:absolute;left:0;right:0;bottom:max(30px, env(safe-area-inset-bottom));
@@ -410,9 +412,13 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
 .sunrise-screen.is-morning .sr-exit{color:rgba(72,32,10,.46);}
 
 /* ---------- keyframes ---------- */
-@keyframes dimBreath{
-  0%{transform:scale(.96);filter:brightness(.86);}
-  100%{transform:scale(1.09);filter:brightness(1.1);}
+@keyframes dimBreathA{
+  0%{filter:brightness(.82);}
+  100%{filter:brightness(1.06);}
+}
+@keyframes dimBreathB{
+  0%{opacity:0;}
+  100%{opacity:1;}
 }
 @keyframes orbBreath{
   0%{transform:translate(-50%,-50%) scale(.985);filter:brightness(.95);}
