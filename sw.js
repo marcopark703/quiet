@@ -1,12 +1,14 @@
 /* QUIET v0.1 — 최소 오프라인 셸 (정적 파일 캐시) */
-const CACHE = 'quiet-v0.1-1';
+const CACHE = 'quiet-v0.1-2';
 const ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
   './quiet-icon.svg',
   './quiet-icon-192.png',
-  './quiet-icon-512.png'
+  './quiet-icon-512.png',
+  './assets/zen-bowl-real.mp3',
+  './assets/zen-bowl-real-2.mp3'
 ];
 
 self.addEventListener('install', (event) => {

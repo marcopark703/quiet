@@ -568,7 +568,7 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
           <span class="card-top"><span class="card-no">03</span><span class="card-dot" aria-hidden="true"></span></span>
           <span class="card-visual visual-bowl" aria-hidden="true"><i></i></span>
           <span class="card-name">Zen Bowl</span>
-          <span class="card-ko">느리게 울리는 싱잉볼 배음</span>
+          <span class="card-ko">실제 티베트 싱잉볼 녹음 · 깊은 여운</span>
           <span class="card-tag">BOWL &amp; OVERTONES</span>
         </button>
 
@@ -663,7 +663,7 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
 
   <footer class="site-foot">
     <span><b>QUIET</b> · v0.1 — Deep Calm &amp; Sleep</span>
-    <span>소리는 브라우저에서 실시간으로 만들어집니다 · copyright 0%</span>
+    <span>소리는 브라우저에서 합성·재생됩니다 · Zen Bowl: CC0 실녹음</span>
   </footer>
 
 </main>
@@ -717,7 +717,7 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
   const PRESETS = {
     brown:  { name: 'Deep Brown', ko: '낮고 깊은 브라운 노이즈', tag: 'LOW & GROUNDING', audio: true },
     pink:   { name: 'Pink Drift', ko: '부드럽게 번지는 핑크 노이즈', tag: 'SOFT & DRIFTING', audio: true },
-    bowl:   { name: 'Zen Bowl',   ko: '느리게 울리는 싱잉볼 배음', tag: 'BOWL & OVERTONES', audio: true },
+    bowl:   { name: 'Zen Bowl',   ko: '실제 티베트 싱잉볼 녹음 · 깊은 여운', tag: 'BOWL & OVERTONES', audio: true },
     sunset: { name: 'Sunset Dim', ko: '소리 없이 빛만 남기는 무드등', tag: 'LIGHT ONLY', audio: false }
   };
   const SUNRISE_SOUNDS = { wind: '자연의 바람결', bowl: '싱잉볼', pink: '핑크 노이즈', brown: 'Deep Brown' };
@@ -772,6 +772,155 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
        pink : Paul Kellet 7-pole filter
        RMS normalize → clamp ±0.85 → 80 ms loop-seam crossfade
   ============================================================ */
+  /* ============================================================
+     Zen Bowl 실녹음 음원 (CC0 · Freesound/SamuelGremaud)
+     - assets/zen-bowl-real.mp3   : TIBETAN BOWL - 1 (sounds/518705, ~48.6초)
+     - assets/zen-bowl-real-2.mp3 : TIBETAN BOWL - 3 (sounds/518703, ~44.6초)
+     - 둘 다 앞·뒤 무음을 정리하고 96kbps MP3로 최적화한 실녹음.
+     - 로드/디코드가 실패하면 기존 전자 합성 보이스로 조용히 폴백한다.
+  ============================================================ */
+  const BOWL_FILES = ['./assets/zen-bowl-real.mp3', './assets/zen-bowl-real-2.mp3'];
+  const bowlBank = { state: 'idle', buffers: [], strikes: 0, lastStrike: null, error: null, raw: null, decode: null, pendingTimers: 0, nextStrikeAt: 0 };
+
+  function prefetchBowlRaw(){
+    if (!bowlBank.raw){
+      bowlBank.raw = Promise.all(BOWL_FILES.map((url) =>
+        fetch(url).then((res) => {
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return res.arrayBuffer();
+        })
+      )).catch((err) => {
+        bowlBank.error = String((err && err.message) || err);
+        throw err;
+      });
+    }
+    return bowlBank.raw;
+  }
+
+  function decodeBowlBuffer(ctx, raw){
+    return new Promise((resolve) => {
+      let settled = false;
+      const ok = (b) => { if (!settled && b){ settled = true; resolve(b); } };
+      const no = () => { if (!settled){ settled = true; resolve(null); } };
+      try {
+        const p = ctx.decodeAudioData(raw, ok, no);
+        if (p && typeof p.then === 'function') p.then(ok, no);
+      } catch (e) { no(); }
+    });
+  }
+
+  function loadBowlBank(ctx){
+    if (bowlBank.state === 'ready' || bowlBank.state === 'failed') return Promise.resolve();
+    if (bowlBank.decode) return bowlBank.decode;
+    bowlBank.state = 'loading';
+    bowlBank.decode = prefetchBowlRaw()
+      .then((raws) => Promise.all(raws.map((raw) => decodeBowlBuffer(ctx, raw))))
+      .then((bufs) => {
+        const ok = bufs.filter(Boolean);
+        if (ok.length){
+          bowlBank.buffers = ok;
+          bowlBank.state = 'ready';
+        } else {
+          bowlBank.state = 'failed';
+          if (!bowlBank.error) bowlBank.error = 'decode failed';
+        }
+      })
+      .catch((err) => {
+        bowlBank.state = 'failed';
+        if (!bowlBank.error) bowlBank.error = String((err && err.message) || err);
+      });
+    return bowlBank.decode;
+  }
+
+  /* Zen Bowl 타격 스케줄러 — 끊김 없는 반복 드론이 아니라 실제 싱잉볼처럼 여백과 호흡을 둔다.
+     1) 첫 타격 → 녹음의 긴 여운을 끝까지
+     2) 3~7초 랜덤 정적·여백
+     3) 다음 타격 → 볼륨 72~100%, 가끔은 1.2~2.8초에 걸쳐 천천히 스며드는 어택
+     정지·프리셋 전환 시 예약된 타이머는 clearTimeout으로 정리한다. */
+  function startBowlScheduler(voice, ctx){
+    const bufs = bowlBank.buffers;
+    const live = new Set();
+    let timerId = null;
+    let lastIdx = -1;
+    let first = true;
+
+    const pickIdx = () => {
+      if (bufs.length < 2) return 0;
+      let idx = Math.floor(Math.random() * bufs.length);
+      if (idx === lastIdx) idx = (idx + 1) % bufs.length; // 같은 볼 연속 타격 방지
+      return idx;
+    };
+
+    const scheduleNext = (waitMs) => {
+      bowlBank.pendingTimers++;
+      bowlBank.nextStrikeAt = Date.now() + waitMs;
+      timerId = setTimeout(() => {
+        timerId = null;
+        bowlBank.pendingTimers = Math.max(0, bowlBank.pendingTimers - 1);
+        strike();
+      }, waitMs);
+    };
+
+    const strike = () => {
+      timerId = null;
+      if (voice.stopped || engine.ctx !== ctx) return;
+      const idx = pickIdx();
+      lastIdx = idx;
+      const buf = bufs[idx];
+
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const strikeGain = ctx.createGain();
+      src.connect(strikeGain);
+      strikeGain.connect(voice.out);
+
+      const t = ctx.currentTime + 0.02;
+      const level = 0.72 + Math.random() * 0.28;      // 타격마다 72~100%로 살짝 다르게
+      const swell = !first && Math.random() < 0.3;    // 가끔은 천천히 스며드는 어택
+      strikeGain.gain.setValueAtTime(0.0001, t);
+      if (swell){
+        const attack = 1.2 + Math.random() * 1.6;
+        strikeGain.gain.linearRampToValueAtTime(level, t + attack);
+      } else {
+        strikeGain.gain.linearRampToValueAtTime(level, t + 0.08);
+      }
+
+      live.add(src);
+      src.onended = () => {
+        live.delete(src);
+        try { src.disconnect(); strikeGain.disconnect(); } catch (e) {}
+      };
+      src.start(t);
+
+      voice.strikes++;
+      voice.lastStrike = { idx, level: Number(level.toFixed(2)), swell, at: Date.now() };
+      bowlBank.strikes++;
+      bowlBank.lastStrike = voice.lastStrike;
+
+      // 다음 타격은 현재 녹음의 자연스러운 여운(끝까지) 뒤 3~7초의 여백 후에
+      const rest = 3 + Math.random() * 4;
+      first = false;
+      scheduleNext(Math.round((Math.max(0, buf.duration - 0.02) + rest) * 1000));
+    };
+
+    voice.onStop(() => {
+      if (timerId !== null){
+        clearTimeout(timerId);
+        timerId = null;
+        bowlBank.pendingTimers = Math.max(0, bowlBank.pendingTimers - 1);
+      }
+      bowlBank.nextStrikeAt = 0;
+      live.forEach((src) => {
+        try { src.onended = null; } catch (e) {}
+        try { src.stop(); } catch (e) {}
+        try { src.disconnect(); } catch (e) {}
+      });
+      live.clear();
+    });
+
+    strike();
+  }
+
   const engine = {
     ctx: null, master: null, buffers: {}, voices: [], active: false, fadeScale: 1, token: 0,
 
@@ -860,13 +1009,44 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
       this.dropVoices(tc);
     },
 
+    meterDb(){
+      if (!this.ctx || !this.master) return null;
+      if (!this.analyser){
+        this.analyser = this.ctx.createAnalyser();
+        this.analyser.fftSize = 2048;
+        this.master.connect(this.analyser);
+        this.meterBuf = new Float32Array(this.analyser.fftSize);
+      }
+      this.analyser.getFloatTimeDomainData(this.meterBuf);
+      let sum = 0;
+      for (let i = 0; i < this.meterBuf.length; i++) sum += this.meterBuf[i] * this.meterBuf[i];
+      const rms = Math.sqrt(sum / this.meterBuf.length);
+      return rms > 0 ? Number((20 * Math.log10(rms)).toFixed(2)) : -120;
+    },
+
     info(){
+      const bowlVoice = this.voices.find(v => v.kind === 'bowl');
       return {
         ctx: this.ctx ? this.ctx.state : 'none',
         master: this.master ? Number(this.master.gain.value.toFixed(5)) : 0,
         active: this.active,
         fade: Number(this.fadeScale.toFixed(3)),
-        voices: this.voices.map(v => v.kind)
+        voices: this.voices.map(v => v.kind),
+        bowl: {
+          state: bowlBank.state,
+          buffers: bowlBank.buffers.length,
+          durations: bowlBank.buffers.map(b => Number(b.duration.toFixed(2))),
+          strikes: bowlBank.strikes,
+          lastStrike: bowlBank.lastStrike,
+          pendingTimers: bowlBank.pendingTimers,
+          nextStrikeAt: bowlBank.nextStrikeAt,
+          error: bowlBank.error,
+          voice: bowlVoice ? {
+            strikes: bowlVoice.strikes,
+            lastStrike: bowlVoice.lastStrike,
+            synthFallback: !!bowlVoice.synthFallback
+          } : null
+        }
       };
     }
   };
@@ -927,10 +1107,23 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
       add(osc, g);
       return osc;
     };
+    const cleanups = [];
     const voice = {
-      kind, out, nodes,
-      start(){ nodes.forEach(n => { if (typeof n.start === 'function'){ try { n.start(); } catch (e) {} } }); },
+      kind, out, nodes, started: false, stopped: false, strikes: 0, lastStrike: null, synthFallback: false,
+      onStop(fn){ cleanups.push(fn); },
+      start(){
+        this.started = true;
+        nodes.forEach(n => {
+          if (typeof n.start === 'function' && !n._quietStarted){
+            n._quietStarted = true;
+            try { n.start(); } catch (e) {}
+          }
+        });
+      },
       stop(){
+        if (this.stopped) return;
+        this.stopped = true;
+        cleanups.forEach(fn => { try { fn(); } catch (e) {} });
         nodes.forEach(n => {
           try { if (typeof n.stop === 'function') n.stop(); } catch (e) {}
           try { n.disconnect(); } catch (e) {}
@@ -982,28 +1175,41 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
       connectLFO(0.05, 0.085, driftGain.gain);
 
     } else if (kind === 'bowl'){
-      // 3. Zen Bowl — 기본음 196Hz + 2·3배음 + 아주 느린 맥놀이 디튜닝 + LFO 호흡
-      const bowlGain = ctx.createGain();
-      bowlGain.gain.value = 0.88;
-      bowlGain.connect(out);
-      add(bowlGain);
-      const partials = [
-        { f: 196.0, amp: 0.200, beat: 0.22 },
-        { f: 392.0, amp: 0.055, beat: 0.31 },
-        { f: 588.0, amp: 0.025, beat: 0.42 }
-      ];
-      partials.forEach(p => {
-        [0, p.beat].forEach(shift => {
-          const osc = ctx.createOscillator();
-          osc.type = 'sine';
-          osc.frequency.value = p.f + shift;
-          const g = ctx.createGain();
-          g.gain.value = p.amp;
-          osc.connect(g); g.connect(bowlGain);
-          add(osc, g);
+      // 3. Zen Bowl — CC0 실제 티베트 싱잉볼 실녹음(2개 음높이)을 여백·호흡이 있는 타격 스케줄로 재생.
+      //    음원을 아직 못 불러왔으면 로드를 기다렸다가, 끝내 실패했을 때만 아래 전자 합성 보이스로 조용히 폴백.
+      const startSynthBowl = () => {
+        if (voice.stopped) return;
+        voice.synthFallback = true;
+        const bowlGain = ctx.createGain();
+        bowlGain.gain.value = 0.88;
+        bowlGain.connect(out);
+        add(bowlGain);
+        const partials = [
+          { f: 196.0, amp: 0.200, beat: 0.22 },
+          { f: 392.0, amp: 0.055, beat: 0.31 },
+          { f: 588.0, amp: 0.025, beat: 0.42 }
+        ];
+        partials.forEach(p => {
+          [0, p.beat].forEach(shift => {
+            const osc = ctx.createOscillator();
+            osc.type = 'sine';
+            osc.frequency.value = p.f + shift;
+            const g = ctx.createGain();
+            g.gain.value = p.amp;
+            osc.connect(g); g.connect(bowlGain);
+            add(osc, g);
+          });
         });
-      });
-      connectLFO(0.06, 0.12, bowlGain.gain); // ≈16.7초 호흡
+        connectLFO(0.06, 0.12, bowlGain.gain); // ≈16.7초 호흡
+        voice.start(); // 노드별 1회 시작 가드 덕분에, 이미 시작된 노드는 건너뛰고 늦게 붙은 노드만 시작된다
+      };
+      const beginBowl = () => {
+        if (voice.stopped) return;
+        if (bowlBank.state === 'ready' && bowlBank.buffers.length) startBowlScheduler(voice, ctx);
+        else startSynthBowl();
+      };
+      if (bowlBank.state === 'ready' || bowlBank.state === 'failed') beginBowl();
+      else loadBowlBank(ctx).then(beginBowl);
 
     } else if (kind === 'wind'){
       // 일출용 "자연의 바람결" — 밴드패스 핑크 노이즈 위로 느린 돌풍 LFO
@@ -1542,11 +1748,14 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
   renderSunriseChips();
   updateUI();
   applyDim(0);
+  prefetchBowlRaw().catch(() => {});   // Zen Bowl 실녹음 MP3를 미리 받아 두어 첫 재생이 빨라지게
 
   /* 디버그/검증용 읽기 훅 (UI에는 노출되지 않음) */
   window.__quiet = {
     state,
     engineInfo: () => engine.info(),
+    bowlInfo: () => engine.info().bowl,
+    meterDb: () => engine.meterDb(),
     dimColorAt,
     sunriseColors,
     dimProgress: () => dimProgress(Date.now()),
