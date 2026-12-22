@@ -773,13 +773,15 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
        RMS normalize → clamp ±0.85 → 80 ms loop-seam crossfade
   ============================================================ */
   /* ============================================================
-     Zen Bowl 실녹음 음원 (CC0 · Freesound/SamuelGremaud)
-     - assets/zen-bowl-real.mp3   : TIBETAN BOWL - 1 (sounds/518705, ~48.6초)
-     - assets/zen-bowl-real-2.mp3 : TIBETAN BOWL - 3 (sounds/518703, ~44.6초)
-     - 둘 다 앞·뒤 무음을 정리하고 96kbps MP3로 최적화한 실녹음.
+     Zen Bowl 실녹음 음원 (CC0 1.0 · Freesound/eliasheuninck #170672)
+     - assets/zen-bowl-real.mp3 : Singing bowl, low and quiet (sounds/170672, 원본 45.17초)
+       원본 주요 모드 217.4Hz(217.0/217.7 더블릿, 주 타격음)·75.3Hz(73.9/75.3)를
+       0.4255x 테이프식 피치·속도 다운해 F#2(92.5Hz) 저음대 더블릿(92.34/92.66Hz)으로 변환.
+       48Hz 하이패스(32Hz 서브 정리)·3kHz 로우패스, 0.30초 페이드인, 47→65초 긴 페이드아웃,
+       전체 RMS 약 -27dBFS, 65.0초 · 48kHz 스테레오 96kbps MP3(약 0.78MB).
      - 로드/디코드가 실패하면 기존 전자 합성 보이스로 조용히 폴백한다.
   ============================================================ */
-  const BOWL_FILES = ['./assets/zen-bowl-real.mp3', './assets/zen-bowl-real-2.mp3'];
+  const BOWL_FILES = ['./assets/zen-bowl-real.mp3'];
   const bowlBank = { state: 'idle', buffers: [], strikes: 0, lastStrike: null, error: null, raw: null, decode: null, pendingTimers: 0, nextStrikeAt: 0 };
 
   function prefetchBowlRaw(){
@@ -833,9 +835,9 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
   }
 
   /* Zen Bowl 타격 스케줄러 — 끊김 없는 반복 드론이 아니라 실제 싱잉볼처럼 여백과 호흡을 둔다.
-     1) 첫 타격 → 녹음의 긴 여운을 끝까지
-     2) 3~7초 랜덤 정적·여백
-     3) 다음 타격 → 볼륨 72~100%, 가끔은 1.2~2.8초에 걸쳐 천천히 스며드는 어택
+     1) 첫 타격 → 녹음(65초)의 긴 여운을 끝까지
+     2) 4~8초 랜덤 완전 정적·여백
+     3) 다음 타격 → 볼륨 75~100%, 가끔은 1.2~2.8초에 걸쳐 천천히 스며드는 어택
      정지·프리셋 전환 시 예약된 타이머는 clearTimeout으로 정리한다. */
   function startBowlScheduler(voice, ctx){
     const bufs = bowlBank.buffers;
@@ -875,7 +877,7 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
       strikeGain.connect(voice.out);
 
       const t = ctx.currentTime + 0.02;
-      const level = 0.72 + Math.random() * 0.28;      // 타격마다 72~100%로 살짝 다르게
+      const level = 0.75 + Math.random() * 0.25;      // 타격마다 75~100%로 살짝 다르게
       const swell = !first && Math.random() < 0.3;    // 가끔은 천천히 스며드는 어택
       strikeGain.gain.setValueAtTime(0.0001, t);
       if (swell){
@@ -897,8 +899,8 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
       bowlBank.strikes++;
       bowlBank.lastStrike = voice.lastStrike;
 
-      // 다음 타격은 현재 녹음의 자연스러운 여운(끝까지) 뒤 3~7초의 여백 후에
-      const rest = 3 + Math.random() * 4;
+      // 다음 타격은 현재 녹음의 자연스러운 여운(끝까지) 뒤 4~8초의 완전 정적 여백 후에
+      const rest = 4 + Math.random() * 4;
       first = false;
       scheduleNext(Math.round((Math.max(0, buf.duration - 0.02) + rest) * 1000));
     };
@@ -1175,7 +1177,7 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
       connectLFO(0.05, 0.085, driftGain.gain);
 
     } else if (kind === 'bowl'){
-      // 3. Zen Bowl — CC0 실제 티베트 싱잉볼 실녹음(2개 음높이)을 여백·호흡이 있는 타격 스케줄로 재생.
+      // 3. Zen Bowl — CC0 실제 티베트 싱잉볼 실녹음(F#2 저음 1종)을 여백·호흡이 있는 타격 스케줄로 재생.
       //    음원을 아직 못 불러왔으면 로드를 기다렸다가, 끝내 실패했을 때만 아래 전자 합성 보이스로 조용히 폴백.
       const startSynthBowl = () => {
         if (voice.stopped) return;

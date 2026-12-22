@@ -14,7 +14,7 @@
 | --- | --- |
 | **Deep Brown** | 브라운 노이즈 + 분당 약 5.5회(≈0.09Hz) 아주 미세한 호흡 파동 (호흡 파동 on/off 토글) |
 | **Pink Drift** | 핑크 노이즈(Paul Kellet 필터) + 따뜻한 로우패스 + 아주 느린 표류 |
-| **Zen Bowl** | 실제 티베트 싱잉볼 CC0 실녹음(서로 다른 음높이 2종) 타격 스케줄 — 긴 여운이 끝나면 3~7초 여백 후 다시 울림. 타격마다 볼륨 72~100%, 가끔은 천천히 스며드는 어택으로 변화를 주고, 정지·전환 시 타이머를 정리합니다. 음원 로드 실패 시에만 합성 보이스로 폴백 |
+| **Zen Bowl** | 실제 티베트 싱잉볼 CC0 실녹음 1종을 F#2(약 92.5Hz) 저음대로 다운한 타격 스케줄 — 65초의 긴 여운이 끝나면 4~8초 완전 정적(여백) 후 다시 울림. 타격마다 볼륨 75~100%, 가끔은 천천히 스며드는 어택으로 변화를 주고, 정지·전환 시 타이머를 정리합니다. 음원 로드 실패 시에만 합성 보이스로 폴백 |
 | **Sunset Dim** | 소리 없이 화면 빛만 남기는 석양 디밍 전용 모드 |
 
 - 마스터 볼륨 슬라이더, 재생 시작·정지·프리셋 전환 모두 부드러운 페이드인/아웃.
@@ -48,7 +48,7 @@
 | `manifest.webmanifest` | PWA 매니페스트 |
 | `quiet-icon.svg` · `quiet-icon-192.png` · `quiet-icon-512.png` | 앱 아이콘 |
 | `sw.js` | 정적 셸 캐시(오프라인 대비) |
-| `assets/zen-bowl-real.mp3` · `assets/zen-bowl-real-2.mp3` | Zen Bowl용 CC0 실제 싱잉볼 녹음 2종(96kbps MP3, 합계 약 1.1MB) |
+| `assets/zen-bowl-real.mp3` | Zen Bowl용 CC0 실제 싱잉볼 녹음 1종 — F#2(92.5Hz) 저음 피치 다운판 (48kHz 스테레오 96kbps MP3, 65초, 약 0.78MB) |
 
 ## NOCAN 참고
 
@@ -62,19 +62,20 @@
 
 ## 음원 출처 · 라이선스
 
-Zen Bowl의 실제 싱잉볼 소리는 모두 **CC0 1.0 (Public Domain)** 음원입니다.
+Zen Bowl의 실제 싱잉볼 소리는 **CC0 1.0 (Public Domain)** 음원입니다.
 
 | 파일 | 원본 | 저작자 | 라이선스 |
 | --- | --- | --- | --- |
-| `assets/zen-bowl-real.mp3` | [TIBETAN BOWL - 1 (Freesound #518705)](https://freesound.org/people/SamuelGremaud/sounds/518705/) | SamuelGremaud | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) |
-| `assets/zen-bowl-real-2.mp3` | [TIBETAN BOWL - 3 (Freesound #518703)](https://freesound.org/people/SamuelGremaud/sounds/518703/) | SamuelGremaud | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) |
+| `assets/zen-bowl-real.mp3` | [Singing bowl, low and quiet (Freesound #170672)](https://freesound.org/people/eliasheuninck/sounds/170672/) | eliasheuninck | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) |
 
-- 원본은 ZOOM H4N Pro로 녹음된 48kHz/24bit 스테레오(60.4초, 52.5초)입니다. Freesound 공개 프리뷰(48kHz 스테레오 MP3)를 내려받아 앞·뒤 무음을 정리하고, 두 볼의 체감 음량을 맞춘 뒤 96kbps MP3로 재인코딩했습니다(48.6초 · 44.6초, 합계 약 1.1MB).
+- 원본은 2012년 공개된 45.17초 스테레오 녹음(48kHz, Freesound 공개 HQ 프리뷰 MP3)입니다. FFT로 실측한 원본의 주요 모드는 **217.4Hz**(217.0/217.7Hz 더블릿, 주 타격음), **75.3Hz**(73.9/75.3Hz 더블릿, 저역 험), 그리고 417.5·674·976Hz의 배음입니다.
+- 가공 내역: 원본을 **0.4255배 테이프식 피치·속도 다운**(`asetrate`+`aresample`)해 주 타격음을 **F#2(약 92.5Hz)** 저음대로 내렸습니다. 변환 후 주 모드는 92.34/92.66Hz 더블릿(가운데 92.50Hz — 12평균율 F#2 92.499Hz)과 32.1Hz 서브(원본 75.3Hz 저역 험), 177.7·286.9·415.3Hz 배음입니다.
+- 32Hz 서브는 48Hz 하이패스로 부드럽게 덜어내고(약 −7dB), 3kHz 로우패스로 고역을 따뜻하게 정리했습니다. 첫음이 놀라지 않도록 **0.30초 페이드인**, 끝은 47초부터 **18초에 걸친 긴 페이드아웃**으로 65.0초에서 클릭 없이 마무리했습니다. 좌우 채널 음량을 맞춰 가운데에 오게 했고, 전체 RMS는 약 **−27dBFS**(이전 볼보다 약 9dB 낮고 차분), 피크 −11dBFS로 여유를 두었습니다. 48kHz 스테레오 96kbps MP3(781,000B).
 - 그 밖의 Deep Brown · Pink Drift · 자연의 바람결 소리는 기존대로 브라우저에서 실시간 합성하며 외부 음원이 없습니다.
 
 ## 주의사항
 
-- Brown · Pink · 바람결 소리는 모두 브라우저에서 실시간으로 합성합니다. Zen Bowl만 CC0 실녹음 MP3 2개(합계 약 1.1MB)를 불러 재생합니다.
+- Brown · Pink · 바람결 소리는 모두 브라우저에서 실시간으로 합성합니다. Zen Bowl만 CC0 실녹음 MP3 1개(약 0.78MB)를 불러 재생합니다.
 - 브라우저 정책상 소리는 **사용자의 재생 버튼 조작 이후**에 시작됩니다.
 - 일출 기상 모드는 **화면이 켜진 상태**를 전제로 합니다. 전원 버튼으로 화면을 잠그거나 브라우저를 백그라운드로 내리면 OS가 페이지를 재워 소리가 늦거나 나지 않을 수 있습니다. **폰 기본 알람을 함께 두세요.**
 - Screen Wake Lock은 HTTPS(또는 localhost)에서만 동작하며, 브라우저·기기 지원 여부에 따라 달라집니다. 앱 안에 지원 여부가 표시됩니다.
