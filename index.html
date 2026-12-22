@@ -347,7 +347,7 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
 .dim-stage{position:absolute;inset:0;background:#000;}
 .dim-glow{
   position:absolute;inset:-12%;
-  background:radial-gradient(62% 52% at 50% 58%,
+  background:radial-gradient(circle 58vmin at 50% 50%,
     var(--dim-core,#FFB262) 0%,
     var(--dim-mid,#7c3a14) 36%,
     var(--dim-edge,#1c0803) 68%,
@@ -1369,6 +1369,22 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
     if (c.p0 >= 0.45) return c.p0;
     return 0.45 - (0.45 - c.p0) * Math.exp(-(now - c.t0) / 210000);
   }
+  function enterFullscreen(){
+    try {
+      if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+        const p = document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+        if (p && p.catch) p.catch(() => {});
+      }
+    } catch (_) {}
+  }
+  function exitFullscreen(){
+    try {
+      if (document.fullscreenElement && document.exitFullscreen) {
+        const p = document.exitFullscreen();
+        if (p && p.catch) p.catch(() => {});
+      }
+    } catch (_) {}
+  }
   function showDim(){
     state.dimVisible = true;
     el.dimOverlay.classList.add('visible');
@@ -1379,6 +1395,7 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
     dimHintTimer = setTimeout(() => el.dimHint.classList.remove('show'), 5200);
     applyDim(dimProgress(Date.now()));
     requestWakeLock();
+    enterFullscreen();
   }
   function hideDim(){
     if (!state.dimVisible) return;
@@ -1387,7 +1404,7 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
     el.dimOverlay.setAttribute('aria-hidden', 'true');
     el.dimHint.classList.remove('show');
     clearTimeout(dimHintTimer);
-    if (!state.sunrise.active) releaseWakeLock();
+    if (!state.sunrise.active) { releaseWakeLock(); exitFullscreen(); }
     updateUI();
   }
   el.dimOverlay.addEventListener('click', () => {
