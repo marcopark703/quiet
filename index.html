@@ -385,7 +385,7 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
   position:absolute;left:50%;top:var(--sr-sun-y,74%);
   width:min(52vw,380px);aspect-ratio:1/1;border-radius:50%;
   transform:translate(-50%,-50%);
-  background:radial-gradient(circle, #fff8e8 0%, #ffe0ac 26%, rgba(255,170,74,.75) 48%, rgba(255,120,40,0) 72%);
+  background:radial-gradient(circle, #fffdf4 0%, #fff0b8 28%, rgba(242,201,76,.72) 50%, rgba(235,168,52,0) 74%);
   opacity:var(--sr-sun-op,0);
 }
 .sunrise-wash{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;}
@@ -400,7 +400,7 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
 .sunrise-clock span{font-size:11.5px;letter-spacing:.09em;color:#ffc794;opacity:.5;}
 .sunrise-greeting{
   position:absolute;left:0;right:0;bottom:16%;text-align:center;
-  font-size:13px;letter-spacing:.26em;text-indent:.26em;color:rgba(72,32,10,.68);
+  font-size:13px;letter-spacing:.26em;text-indent:.26em;color:rgba(43,36,29,.76);
   opacity:0;transition:opacity 2.6s ease;pointer-events:none;
 }
 .sunrise-greeting.show{opacity:1;}
@@ -409,7 +409,7 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
   text-align:center;font-size:11px;letter-spacing:.12em;color:rgba(255,190,130,.26);
   pointer-events:none;transition:color .8s ease;
 }
-.sunrise-screen.is-morning .sr-exit{color:rgba(72,32,10,.46);}
+.sunrise-screen.is-morning .sr-exit{color:rgba(43,36,29,.52);}
 
 /* ---------- keyframes ---------- */
 @keyframes dimBreathA{
@@ -614,15 +614,21 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
       <div class="switch-row dim-row">
         <div class="switch-copy">
           <b>화면 디밍 함께 켜기</b>
-          <small>호박빛 → 짙은 붉은빛 → 완전 검정</small>
+          <small id="dimColorDesc">딥 앰버 ↔ 차분한 테라코타 · 완전 검정</small>
         </div>
         <button class="switch" id="dimToggle" type="button" role="switch" aria-checked="true" aria-label="화면 디밍 함께 켜기"><i></i></button>
       </div>
 
+      <div class="field-label" id="dimColorLabel" style="margin-top:14px;">조명 컬러 모드</div>
+      <div class="chip-row" id="dimColorChips" role="group" aria-labelledby="dimColorLabel">
+        <button class="chip" type="button" data-color="auto" aria-pressed="true">자동 (소리 매칭)</button>
+        <button class="chip" type="button" data-color="slate" aria-pressed="false">슬레이트 블루 (낮 휴식)</button>
+      </div>
+
       <div class="wake-line" id="wakeLine"><i aria-hidden="true"></i><span id="wakeStatus">화면 유지(Wake Lock) 지원 확인 중</span></div>
       <div class="dim-meter" id="dimMeter" aria-hidden="true">
-        <div class="dim-meter-track"><i></i></div>
-        <div class="dim-meter-labels"><span>호박빛</span><span>짙은 붉은빛</span><span>완전 검정</span></div>
+        <div class="dim-meter-track" id="dimMeterTrack"><i></i></div>
+        <div class="dim-meter-labels"><span id="dimLblA">딥 앰버</span><span id="dimLblB">테라코타</span><span>완전 검정</span></div>
       </div>
       <p class="panel-note">화면 아무 곳이나 한 번 탭하면 디밍에서 바로 빠져나옵니다. 타이머가 끝나면 소리도 함께 잦아들어요.</p>
     </section>
@@ -734,6 +740,7 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
     playing: false,
     timerMin: 0,          // 0 = 계속
     dim: true,
+    colorMode: 'auto',    // 'auto' (소리 매칭) | 'slate' (낮 휴식)
     breath: true,
     volume: 60,
     wakeTime: '06:30',
@@ -755,6 +762,7 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
       if (PRESETS[p.preset]) state.preset = p.preset;
       if ([0, 15, 30, 45, 60].includes(p.timerMin)) state.timerMin = p.timerMin;
       if (typeof p.dim === 'boolean') state.dim = p.dim;
+      if (p.colorMode === 'auto' || p.colorMode === 'slate') state.colorMode = p.colorMode;
       if (typeof p.breath === 'boolean') state.breath = p.breath;
       if (typeof p.volume === 'number' && isFinite(p.volume)) state.volume = clamp(Math.round(p.volume), 0, 100);
       if (SUNRISE_SOUNDS[p.wakeSound]) state.wakeSound = p.wakeSound;
@@ -765,7 +773,7 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
   function savePrefs(){
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify({
-        preset: state.preset, timerMin: state.timerMin, dim: state.dim, breath: state.breath,
+        preset: state.preset, timerMin: state.timerMin, dim: state.dim, colorMode: state.colorMode, breath: state.breath,
         volume: state.volume, wakeTime: state.wakeTime, wakeSound: state.wakeSound, wakeRamp: state.wakeRamp
       }));
     } catch (e) { /* private mode */ }
@@ -1243,31 +1251,64 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
 
   /* ============================================================
      dim colour curve & sunrise colour curve
+     - 밤 수면용: 595nm 호박빛 ~ 660nm 딥 레드 (멜라토닌 보호)
+     - 낮 휴식용: 슬레이트 블루 (짧은 이완 옵션)
+     - 아침 일출: 어두운 주황 -> 황금 노랑 -> 웜화이트
   ============================================================ */
-  const DIM_STOPS = [
-    { t: 0.00, c: [255, 178, 98] },   // 호박빛
-    { t: 0.30, c: [236, 130, 58] },
-    { t: 0.62, c: [164, 38, 16] },    // 짙은 붉은빛
-    { t: 0.86, c: [84, 16, 6] },
-    { t: 1.00, c: [0, 0, 0] }         // 완전 검정(OLED 소등)
-  ];
+  const DIM_PALETTES = {
+    bowl: {
+      name: '딥 앰버 ↔ 테라코타',
+      a: [212, 130, 46], b: [156, 75, 70],
+      lblA: '딥 앰버', lblB: '테라코타',
+      desc: '딥 앰버 ↔ 차분한 테라코타 · 완전 검정'
+    },
+    brown: {
+      name: '595nm 호박빛 ↔ 660nm 딥 레드',
+      a: [201, 106, 27], b: [110, 25, 25],
+      lblA: '호박빛 (595nm)', lblB: '딥 레드 (660nm)',
+      desc: '595nm 호박빛 ↔ 660nm 딥 레드 · 완전 검정'
+    },
+    pink: {
+      name: '더스티 로즈 ↔ 딥 버건디',
+      a: [201, 107, 110], b: [82, 24, 40],
+      lblA: '더스티 로즈', lblB: '딥 버건디',
+      desc: '더스티 코랄·로즈 ↔ 딥 버건디 · 완전 검정'
+    },
+    sunset: {
+      name: '촛불 앰버 ↔ 석양 적갈색',
+      a: [201, 120, 40], b: [94, 35, 16],
+      lblA: '촛불 앰버', lblB: '석양 적갈색',
+      desc: '촛불 앰버 ↔ 석양 적갈색 · 완전 검정'
+    },
+    slate: {
+      name: '슬레이트 블루 (낮 휴식)',
+      a: [62, 118, 158], b: [26, 48, 78],
+      lblA: '슬레이트 블루', lblB: '딥 인디고',
+      desc: '낮 휴식용 · 취침 전엔 따뜻한 빛 권장'
+    }
+  };
+  function activeDimPalette(){
+    return DIM_PALETTES[state.colorMode === 'slate' ? 'slate' : (state.preset || 'bowl')] || DIM_PALETTES.bowl;
+  }
   function dimColorAt(p){
     p = clamp(p, 0, 1);
-    let i = 0;
-    while (i < DIM_STOPS.length - 2 && p > DIM_STOPS[i + 1].t) i++;
-    const a = DIM_STOPS[i], b = DIM_STOPS[i + 1];
-    const t = clamp((p - a.t) / ((b.t - a.t) || 1), 0, 1);
-    const c = [lerp(a.c[0], b.c[0], t), lerp(a.c[1], b.c[1], t), lerp(a.c[2], b.c[2], t)];
+    const pal = activeDimPalette();
     const k = Math.pow(1 - p, 1.15);
-    return { core: rgbStr(c, k), mid: rgbStr(c, k * 0.42), edge: rgbStr(c, k * 0.12), p };
+    const edgeC = [Math.round(pal.b[0] * 0.22), Math.round(pal.b[1] * 0.22), Math.round(pal.b[2] * 0.22)];
+    return {
+      core: rgbStr(pal.a, k),
+      mid:  rgbStr(pal.b, k * 0.88),
+      edge: rgbStr(edgeC, k * 0.72),
+      p
+    };
   }
 
   const SR_STOPS = [
-    { t: 0.00, core: [58, 10, 4],    mid: [26, 4, 2],     edge: [4, 1, 0],      op: 0.0 },
-    { t: 0.12, core: [146, 26, 10],  mid: [84, 14, 5],    edge: [14, 2, 1],     op: 1.0 }, // 짙은 붉은빛
-    { t: 0.45, core: [232, 98, 26],  mid: [158, 56, 14],  edge: [30, 6, 2],     op: 1.0 }, // 주황
-    { t: 0.80, core: [255, 200, 126], mid: [244, 146, 66], edge: [70, 24, 8],    op: 1.0 }, // 따뜻한 아침빛
-    { t: 1.00, core: [255, 232, 192], mid: [255, 180, 100], edge: [130, 58, 18], op: 1.0 }
+    { t: 0.00, core: [38, 14, 6],     mid: [18, 6, 2],      edge: [4, 1, 0],       op: 0.0 },
+    { t: 0.24, core: [110, 44, 10],   mid: [62, 22, 5],     edge: [16, 5, 1],      op: 1.0 }, // 어두운 주황
+    { t: 0.52, core: [201, 122, 22],  mid: [152, 78, 14],   edge: [42, 18, 4],     op: 1.0 }, // 따뜻한 호박빛
+    { t: 0.78, core: [242, 201, 76],  mid: [232, 168, 56],  edge: [130, 82, 20],   op: 1.0 }, // 황금 아침 노랑
+    { t: 1.00, core: [255, 249, 232], mid: [255, 240, 194], edge: [244, 214, 142], op: 1.0 }  // 따뜻한 아침 웜화이트
   ];
   function sunriseColors(r){
     r = clamp(r, 0, 1);
@@ -1292,7 +1333,8 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
     dimOverlay: $('#dimOverlay'), dimHint: $('#dimHint'), dimMeter: $('#dimMeter'),
     wakeTime: $('#wakeTime'), sunriseStart: $('#sunriseStart'),
     sunriseScreen: $('#sunriseScreen'), srStage: $('#srStage'), srLight: $('#srLight'), srSun: $('#srSun'), srWash: $('#srWash'),
-    srClock: $('#srClock'), srClockWrap: $('#srClockWrap'), srMeta: $('#srMeta'), srGreeting: $('#srGreeting')
+    srClock: $('#srClock'), srClockWrap: $('#srClockWrap'), srMeta: $('#srMeta'), srGreeting: $('#srGreeting'),
+    dimColorDesc: $('#dimColorDesc'), dimMeterTrack: $('#dimMeterTrack'), dimLblA: $('#dimLblA'), dimLblB: $('#dimLblB')
   };
 
   let lastNowState = '';
@@ -1484,6 +1526,7 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
       }
     }
     renderPreset();
+    applyDim(state.dimVisible ? dimProgress(Date.now()) : 0);
     updateUI();
   }
 
@@ -1684,6 +1727,7 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
     el.nowMark.className = 'now-mark mark-' + state.preset;
     document.body.dataset.preset = state.preset;
     renderBreath();
+    renderColorMode();
     renderPlayBtn();
   }
   function renderBreath(){
@@ -1693,8 +1737,18 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
   function renderTimer(){
     $$('#timerChips .chip').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.min) === state.timerMin)));
   }
+  function renderColorMode(){
+    $$('#dimColorChips .chip').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.color === state.colorMode)));
+    const pal = activeDimPalette();
+    el.dimColorDesc.textContent = pal.desc;
+    el.dimLblA.textContent = pal.lblA;
+    el.dimLblB.textContent = pal.lblB;
+    el.dimMeterTrack.style.background =
+      `linear-gradient(90deg, rgb(${pal.a.join(',')}) 0%, rgb(${pal.b.join(',')}) 58%, #000 100%)`;
+  }
   function renderDimToggle(){
     el.dimToggle.setAttribute('aria-checked', String(state.dim));
+    renderColorMode();
   }
   function renderPlayBtn(){
     el.playBtn.classList.toggle('is-playing', state.playing);
@@ -1738,6 +1792,12 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
 
   el.breathToggle.addEventListener('click', () => setBreath(!state.breath));
   el.dimToggle.addEventListener('click', () => setDim(!state.dim));
+  $$('#dimColorChips .chip').forEach(b => b.addEventListener('click', () => {
+    state.colorMode = b.dataset.color === 'slate' ? 'slate' : 'auto';
+    savePrefs();
+    renderColorMode();
+    applyDim(state.dimVisible ? dimProgress(Date.now()) : 0);
+  }));
 
   $$('#timerChips .chip').forEach(b => b.addEventListener('click', () => setTimer(Number(b.dataset.min))));
 
