@@ -781,7 +781,7 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
        전체 RMS 약 -27dBFS, 65.0초 · 48kHz 스테레오 96kbps MP3(약 0.78MB).
      - 로드/디코드가 실패하면 기존 전자 합성 보이스로 조용히 폴백한다.
   ============================================================ */
-  const BOWL_FILES = ['./assets/zen-bowl-real.mp3'];
+  const BOWL_FILES = ['./assets/zen-bowl-real.mp3?v=4'];
   const bowlBank = { state: 'idle', buffers: [], strikes: 0, lastStrike: null, error: null, raw: null, decode: null, pendingTimers: 0, nextStrikeAt: 0 };
 
   function prefetchBowlRaw(){
