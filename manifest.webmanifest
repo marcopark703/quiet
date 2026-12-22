@@ -1,0 +1,39 @@
+{
+  "name": "QUIET — Deep Calm & Sleep",
+  "short_name": "QUIET",
+  "description": "잠들기 전 심신안정과 깊은 수면을 위한 실시간 사운드, 석양 디밍 타이머, 일출 기상 모드",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0E0B08",
+  "theme_color": "#0E0B08",
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "./quiet-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./quiet-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./quiet-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./quiet-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
