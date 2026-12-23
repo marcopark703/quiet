@@ -1,5 +1,5 @@
 /* QUIET v0.1 — 최소 오프라인 셸 (정적 파일 캐시) */
-const CACHE = 'quiet-v0.4-1';
+const CACHE = 'quiet-v0.4-2';
 const ASSETS = [
   './',
   './index.html',
