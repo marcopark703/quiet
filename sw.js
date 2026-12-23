@@ -1,5 +1,5 @@
 /* QUIET v0.1 — 최소 오프라인 셸 (정적 파일 캐시) */
-const CACHE = 'quiet-v0.6-1';
+const CACHE = 'quiet-v0.7-0';
 const ASSETS = [
   './',
   './index.html',
@@ -7,7 +7,11 @@ const ASSETS = [
   './quiet-icon.svg',
   './quiet-icon-192.png',
   './quiet-icon-512.png',
-  './assets/zen-bowl-real.mp3?v=4'
+  './assets/zen-bowl-real.mp3?v=4',
+  './assets/theme-korean-temple.jpg',
+  './assets/theme-kyoto-garden.jpg',
+  './assets/theme-nordic-lake.jpg',
+  './assets/theme-night-teahouse.jpg'
 ];
 
 self.addEventListener('install', (event) => {

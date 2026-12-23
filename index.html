@@ -349,6 +349,46 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
 .site-foot{padding:6px 0 42px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 18px;color:var(--dim);font-size:11.5px;letter-spacing:.04em;}
 .site-foot b{font-weight:500;color:var(--muted);letter-spacing:.2em;}
 
+/* ---------- theme photo cards (v0.7 Ambilight) ---------- */
+.theme-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;}
+.theme-card{
+  position:relative;display:flex;flex-direction:column;text-align:left;padding:0;overflow:hidden;
+  border-radius:16px;border:1px solid rgba(255,255,255,.09);background:#0E1222;color:var(--text);
+  cursor:pointer;min-width:0;
+  transition:transform .28s ease, border-color .28s ease, box-shadow .28s ease;
+}
+.theme-card:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.22);}
+.theme-card.is-selected{
+  border-color:#D8B467;
+  box-shadow:0 0 0 1px rgba(216,180,103,.58), 0 14px 30px -16px rgba(0,0,0,.9);
+}
+.theme-thumb{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#080B12;}
+.theme-thumb img{
+  width:100%;height:100%;object-fit:cover;display:block;
+  transition:transform .6s cubic-bezier(.22,1,.36,1), filter .4s ease;
+}
+.theme-card:hover .theme-thumb img{transform:scale(1.04);}
+.theme-thumb::after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(180deg, rgba(5,7,13,.08) 0%, rgba(5,7,13,.62) 100%);
+  pointer-events:none;
+}
+.theme-badge{
+  position:absolute;top:10px;left:10px;z-index:2;
+  padding:4px 9px;border-radius:999px;font-size:10px;letter-spacing:.12em;font-weight:600;
+  background:rgba(5,7,13,.58);color:#F3E8CE;border:1px solid rgba(255,255,255,.16);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+}
+.theme-card.is-selected .theme-badge{
+  background:rgba(216,180,103,.88);color:#0B0E1A;border-color:rgba(243,232,206,.6);
+}
+.theme-meta{padding:12px 14px 13px;display:flex;flex-direction:column;gap:2px;}
+.theme-meta b{font-size:14.5px;font-weight:600;color:var(--text);letter-spacing:-.01em;}
+.theme-meta small{font-size:12px;color:var(--muted);line-height:1.4;}
+@media (max-width:620px){
+  .theme-grid{grid-template-columns:minmax(0,1fr);gap:12px;}
+}
+
 /* ---------- dim overlay ---------- */
 .dim-overlay{
   position:fixed;inset:0;z-index:100;background:#000;cursor:pointer;overflow:hidden;
@@ -357,13 +397,29 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
   -webkit-tap-highlight-color:transparent;
 }
 .dim-overlay.visible{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .9s ease;}
-.dim-stage{position:absolute;inset:0;background:#000;}
+.dim-stage{position:absolute;inset:0;background:#000;overflow:hidden;}
+.dim-ambilight{
+  position:absolute;inset:-14%;
+  background-size:cover;background-position:center;background-repeat:no-repeat;
+  filter:blur(80px) saturate(var(--ambi-sat,1.38)) brightness(calc(var(--ambi-bright,0.85) * var(--ambi-dim,1)));
+  opacity:var(--ambi-op,0);
+  transform-origin:center;
+  animation:ambiBreath 12s ease-in-out infinite alternate;
+  transition:background-image .6s ease, opacity .9s ease, filter .6s ease;
+  will-change:transform,filter,opacity;
+}
+@keyframes ambiBreath{
+  0%{transform:scale(1.04) translate3d(-1%,0,0);}
+  100%{transform:scale(1.16) translate3d(1%,-1%,0);}
+}
 .dim-glow{
   position:absolute;inset:0;
   background:linear-gradient(165deg, var(--dim-core,#9E4F1D) 0%, var(--dim-mid,#4F1E10) 58%, var(--dim-edge,#160704) 100%);
   animation:dimBreathA 11s ease-in-out infinite alternate;
   will-change:opacity,filter;
+  transition:opacity .9s ease;
 }
+.dim-overlay.has-ambilight .dim-glow{opacity:0;}
 .dim-glow::before{
   content:"";position:absolute;inset:0;
   background:linear-gradient(195deg, var(--dim-mid,#4F1E10) 0%, var(--dim-core,#9E4F1D) 52%, var(--dim-edge,#120503) 100%);
@@ -580,6 +636,32 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
       </div>
     </section>
 
+    <section class="panel theme-panel" style="grid-column:1/-1;" aria-labelledby="themeTitle">
+      <div class="panel-head">
+        <span class="eyebrow">00 / AMBIENCE SPACE</span>
+        <h2 id="themeTitle">공간의 빛 (앰비라이트 테마)</h2>
+        <p class="panel-lead">고를 땐 선명한 사진으로, <b>◐ 조명 디밍</b>을 켜면 사진이 그대로 녹아들어 같은 체감 밝기의 은은한 빛으로 번집니다.</p>
+      </div>
+      <div class="theme-grid" id="themeGrid" role="group" aria-label="공간 테마">
+        <button class="theme-card is-selected" type="button" data-theme="temple" aria-pressed="true">
+          <span class="theme-thumb"><span class="theme-badge">01 · 한국 산사</span><img src="./assets/theme-korean-temple.jpg" alt="한국 산사 새벽 소나무와 한옥" loading="eager"></span>
+          <span class="theme-meta"><b>한국 산사 (새벽)</b><small>소나무 녹색 · 한옥 원목 브라운 · Zen Bowl</small></span>
+        </button>
+        <button class="theme-card" type="button" data-theme="kyoto" aria-pressed="false">
+          <span class="theme-thumb"><span class="theme-badge">02 · 교토 정원</span><img src="./assets/theme-kyoto-garden.jpg" alt="교토 선 정원 이끼와 대나무 수조" loading="eager"></span>
+          <span class="theme-meta"><b>교토 선(禪) 정원</b><small>이끼 초록 · 자갈 회색 · 삼나무 · Zen Bowl</small></span>
+        </button>
+        <button class="theme-card" type="button" data-theme="nordic" aria-pressed="false">
+          <span class="theme-thumb"><span class="theme-badge">03 · 북유럽 호수</span><img src="./assets/theme-nordic-lake.jpg" alt="북유럽 호숫가 블루아워" loading="eager"></span>
+          <span class="theme-meta"><b>북유럽 호숫가</b><small>피오르 블루 · 은빛 안개 · Pink Drift</small></span>
+        </button>
+        <button class="theme-card" type="button" data-theme="teahouse" aria-pressed="false">
+          <span class="theme-thumb"><span class="theme-badge">04 · 고요한 찻집</span><img src="./assets/theme-night-teahouse.jpg" alt="비 오는 밤 고요한 찻집 창가" loading="eager"></span>
+          <span class="theme-meta"><b>고요한 찻집 (밤)</b><small>월넛 우드 · 앰버 촛불 · Deep Brown</small></span>
+        </button>
+      </div>
+    </section>
+
     <section class="panel sound-panel" aria-labelledby="soundTitle">
       <div class="panel-head">
         <span class="eyebrow">01 / SOUND</span>
@@ -705,7 +787,7 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
   </div>
 
   <footer class="site-foot">
-    <span><b>QUIET</b> · v0.1 — Deep Calm &amp; Sleep</span>
+    <span><b>QUIET</b> · v0.7 — Deep Calm &amp; Sleep</span>
     <span>소리는 브라우저에서 합성·재생됩니다 · Zen Bowl: CC0 실녹음</span>
   </footer>
 
@@ -714,6 +796,7 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
 <!-- 석양 디밍 오버레이 -->
 <div class="dim-overlay" id="dimOverlay" aria-hidden="true">
   <div class="dim-stage">
+    <div class="dim-ambilight" id="dimAmbilight"></div>
     <div class="dim-glow" id="dimGlow"></div>
   </div>
   <div class="dim-hint" id="dimHint">화면을 탭하면 돌아가요</div>
@@ -1361,7 +1444,7 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
     breathRow: $('#breathRow'), breathToggle: $('#breathToggle'),
     dimToggle: $('#dimToggle'),
     wakeChip: $('#wakeChip'), wakeChipText: $('#wakeChipText'), wakeLine: $('#wakeLine'), wakeStatus: $('#wakeStatus'),
-    dimOverlay: $('#dimOverlay'), dimHint: $('#dimHint'), dimMeter: $('#dimMeter'),
+    dimOverlay: $('#dimOverlay'), dimAmbilight: $('#dimAmbilight'), dimHint: $('#dimHint'), dimMeter: $('#dimMeter'),
     wakeTime: $('#wakeTime'), sunriseStart: $('#sunriseStart'),
     sunriseScreen: $('#sunriseScreen'), srStage: $('#srStage'), srLight: $('#srLight'), srSun: $('#srSun'), srWash: $('#srWash'),
     srClock: $('#srClock'), srClockWrap: $('#srClockWrap'), srMeta: $('#srMeta'), srGreeting: $('#srGreeting'),
@@ -1429,11 +1512,74 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
   let dimGuardUntil = 0;
   let dimHintTimer = 0;
 
+  const SPACE_THEMES = {
+    temple: {
+      name: '한국 산사 (새벽)',
+      img: './assets/theme-korean-temple.jpg',
+      bright: 0.99, sat: 1.48, preset: 'bowl',
+      desc: '앰비라이트 · 솔빛 그린 & 한옥 브라운 (균일 광량)'
+    },
+    kyoto: {
+      name: '교토 선(禪) 정원',
+      img: './assets/theme-kyoto-garden.jpg',
+      bright: 0.74, sat: 1.32, preset: 'bowl',
+      desc: '앰비라이트 · 이끼 초록 & 자갈 회색 (균일 광량)'
+    },
+    nordic: {
+      name: '북유럽 호숫가',
+      img: './assets/theme-nordic-lake.jpg',
+      bright: 0.52, sat: 1.32, preset: 'pink',
+      desc: '앰비라이트 · 피오르 블루 & 은빛 안개 (균일 광량)'
+    },
+    teahouse: {
+      name: '고요한 찻집 (밤)',
+      img: './assets/theme-night-teahouse.jpg',
+      bright: 1.25, sat: 1.48, preset: 'brown',
+      desc: '앰비라이트 · 월넛 우드 & 앰버 촛불 (균일 광량)'
+    }
+  };
+  let activeThemeId = localStorage.getItem('quiet_theme_v7') || 'temple';
+  if (!SPACE_THEMES[activeThemeId]) activeThemeId = 'temple';
+
+  function renderTheme(){
+    const t = SPACE_THEMES[activeThemeId] || SPACE_THEMES.temple;
+    $$('#themeGrid .theme-card').forEach(b => {
+      const on = b.dataset.theme === activeThemeId;
+      b.classList.toggle('is-selected', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+    if (el.dimAmbilight){
+      el.dimAmbilight.style.backgroundImage = `url('${t.img}')`;
+      el.dimAmbilight.style.setProperty('--ambi-bright', String(t.bright));
+      el.dimAmbilight.style.setProperty('--ambi-sat', String(t.sat));
+    }
+    if (state.colorMode !== 'slate' && el.dimColorDesc){
+      el.dimColorDesc.textContent = t.desc;
+    }
+  }
+  function selectTheme(id){
+    if (!SPACE_THEMES[id]) return;
+    activeThemeId = id;
+    try { localStorage.setItem('quiet_theme_v7', id); } catch(_) {}
+    renderTheme();
+    const targetPreset = SPACE_THEMES[id].preset;
+    if (targetPreset && targetPreset !== state.preset) selectPreset(targetPreset);
+    applyDim(state.dimVisible ? dimProgress(Date.now()) : 0);
+  }
+  $$('#themeGrid .theme-card').forEach(b => b.addEventListener('click', () => selectTheme(b.dataset.theme)));
+
   function applyDim(p){
     const c = dimColorAt(p);
     el.dimOverlay.style.setProperty('--dim-core', c.core);
     el.dimOverlay.style.setProperty('--dim-mid', c.mid);
     el.dimOverlay.style.setProperty('--dim-edge', c.edge);
+    const useAmbilight = state.colorMode !== 'slate' && !!SPACE_THEMES[activeThemeId];
+    el.dimOverlay.classList.toggle('has-ambilight', useAmbilight);
+    if (el.dimAmbilight){
+      const k = Math.pow(1 - clamp(p, 0, 1), 1.15);
+      el.dimAmbilight.style.setProperty('--ambi-dim', k.toFixed(4));
+      el.dimAmbilight.style.setProperty('--ambi-op', useAmbilight ? '1' : '0');
+    }
     el.dimMeter.style.setProperty('--dim-p', clamp(p, 0, 1).toFixed(4));
     state.dimP = p;
   }
@@ -1863,6 +2009,7 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
      init
   ============================================================ */
   loadPrefs();
+  renderTheme();
   renderPreset();
   renderTimer();
   renderDimToggle();
