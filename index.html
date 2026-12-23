@@ -33,8 +33,8 @@
   --text:#F4ECE1;
   --muted:#B7AFCC;
   --dim:#82799B;
-  --amber:#E5C158;
-  --amber-soft:#F7E199;
+  --amber:#D8B467;
+  --amber-soft:#F0DCAB;
   --ember:#C96B6E;
   --red:#4B2259;
   --radius:20px;
@@ -102,23 +102,18 @@ body::after{
 
 /* ---------- hero ---------- */
 .hero{
-  display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);
-  align-items:center;gap:28px;padding:52px 0 38px;
+  display:flex;align-items:center;justify-content:space-between;
+  gap:16px;padding:18px 0 16px;
 }
-.eyebrow{display:block;font-size:10.5px;letter-spacing:.24em;color:rgba(240,162,78,.72);text-transform:uppercase;font-weight:500;}
+.eyebrow{display:block;font-size:10.5px;letter-spacing:.18em;color:rgba(216,180,103,.76);text-transform:uppercase;font-weight:500;}
 .hero h1{
-  margin:14px 0 0;font-weight:600;letter-spacing:-.025em;
-  font-size:clamp(32px,4.8vw,54px);line-height:1.16;
+  margin:0;font-weight:600;letter-spacing:-.025em;
+  font-size:clamp(22px,3.2vw,30px);line-height:1.2;
 }
-.hero h1 em{font-style:normal;background:linear-gradient(100deg,#F9E7A8 0%,#E5C158 55%,#D48A45 100%);-webkit-background-clip:text;background-clip:text;color:transparent;}
-.hero p{margin:18px 0 0;max-width:46ch;color:var(--muted);font-size:15.5px;line-height:1.78;}
-.hero-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px;}
-.hero-tags span{
-  font-size:11.5px;letter-spacing:.04em;color:#CDBBA4;
-  padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:rgba(255,220,180,.025);
-}
-
-.hero-orb{position:relative;width:100%;max-width:380px;aspect-ratio:1.06;justify-self:end;}
+.hero h1 em{font-style:normal;color:var(--amber);}
+.hero p{margin:6px 0 0;max-width:54ch;color:var(--muted);font-size:13.5px;line-height:1.5;}
+.hero-tags{display:none;}
+.hero-orb{display:none;}
 .orb-ring{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);border-radius:50%;border:1px solid rgba(255,205,150,.09);}
 .ring-1{width:70%;aspect-ratio:1;}
 .ring-2{width:85%;aspect-ratio:1;border-color:rgba(255,205,150,.055);}
@@ -143,12 +138,12 @@ body::after{
 .orb-deco .wave-line.w2{stroke:rgba(201,107,110,.36);animation-delay:-3s;}
 .orb-deco .deco-arc{fill:none;stroke:rgba(229,193,88,.34);stroke-width:1;}
 @keyframes waveBreath{from{opacity:.38;transform:translateY(2px);}to{opacity:.88;transform:translateY(-2px);}}
-.panel::before,.panel::after{
+.transport-panel::before,.transport-panel::after{
   content:"";position:absolute;width:14px;height:14px;pointer-events:none;
-  border-color:rgba(229,193,88,.45);border-style:solid;border-width:0;
+  border-color:rgba(216,180,103,.46);border-style:solid;border-width:0;
 }
-.panel::before{top:9px;left:9px;border-top-width:1px;border-left-width:1px;border-top-left-radius:4px;}
-.panel::after{bottom:9px;right:9px;border-bottom-width:1px;border-right-width:1px;border-bottom-right-radius:4px;}
+.transport-panel::before{top:9px;left:9px;border-top-width:1px;border-left-width:1px;border-top-left-radius:4px;}
+.transport-panel::after{bottom:9px;right:9px;border-bottom-width:1px;border-right-width:1px;border-bottom-right-radius:4px;}
 .orb-horizon{
   position:absolute;left:8%;right:8%;bottom:13%;height:1px;
   background:linear-gradient(90deg, transparent, rgba(255,196,128,.55), transparent);
@@ -502,6 +497,15 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
   .dim-glow,.orb-sun,.card-visual i,.now-mark::after,.wake-chip.on i{animation:none !important;}
   .dim-overlay,.sunrise-screen,.preset-card,.play-btn{transition-duration:.01s !important;}
 }
+.dim-start-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:54px;padding:0 18px;border-radius:999px;cursor:pointer;
+  border:1px solid rgba(216,180,103,.44);background:rgba(216,180,103,.08);color:var(--amber-soft);
+  font-size:14px;font-weight:600;white-space:nowrap;
+  transition:background .2s ease,border-color .2s ease,transform .15s ease;
+}
+.dim-start-btn:hover{background:rgba(216,180,103,.16);border-color:rgba(216,180,103,.68);}
+.dim-start-btn:active{transform:scale(.98);}
 </style>
 </head>
 <body id="top">
@@ -514,7 +518,7 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
     </a>
     <div class="topbar-right">
       <span class="wake-chip" id="wakeChip" title="Screen Wake Lock API"><i aria-hidden="true"></i><span id="wakeChipText">화면 유지 지원</span></span>
-      <span class="version">v0.3</span>
+      <span class="version">v0.4</span>
     </div>
   </div>
 </header>
@@ -564,6 +568,9 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
       <div class="transport-actions">
         <button class="play-btn" id="playBtn" type="button" aria-pressed="false">
           <span class="play-icon" id="playIcon" aria-hidden="true">▶</span><span id="playLabel">재생</span>
+        </button>
+        <button class="dim-start-btn" id="dimStartBtn" type="button" title="전체화면 조명 디밍 시작">
+          <span aria-hidden="true">◐</span><span>조명 디밍</span>
         </button>
         <div class="volume">
           <div class="volume-head"><span class="eyebrow">VOLUME</span><b id="volValue">60%</b></div>
@@ -624,8 +631,7 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
 
     <section class="panel sleep-panel" aria-labelledby="sleepTitle">
       <div class="panel-head">
-        <span class="eyebrow">02 / SLEEP</span>
-        <h2 id="sleepTitle">석양 디밍 타이머</h2>
+        <h2 id="sleepTitle">디밍 · 타이머</h2>
       </div>
       <div class="field-label" id="timerLabel">취침 타이머</div>
       <div class="chip-row" id="timerChips" role="group" aria-labelledby="timerLabel">
@@ -660,7 +666,6 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
 
     <section class="panel sunrise-panel" aria-labelledby="sunriseTitle">
       <div class="panel-head">
-        <span class="eyebrow">03 / SUNRISE</span>
         <h2 id="sunriseTitle">일출 기상 모드</h2>
         <p class="panel-lead">침대 옆 충전 거치대에 두고, 검은 화면 속에서 해가 천천히 떠오르는 아침을 만듭니다.</p>
       </div>
@@ -1504,10 +1509,10 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
       // Sunset Dim은 소리 없는 빛 전용 모드 — 항상 디밍을 켠다
       if (!state.dim){ state.dim = true; savePrefs(); }
       renderDimToggle();
+      showDim();
     } else {
       engine.start(state.preset);
     }
-    if (state.dim) showDim();
     updateUI();
   }
 
@@ -1807,6 +1812,12 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
   ============================================================ */
   $$('.preset-card').forEach(b => b.addEventListener('click', () => selectPreset(b.dataset.preset)));
   el.playBtn.addEventListener('click', () => { if (state.playing) stopSession(); else startSession(); });
+  const dimStartBtn = $('#dimStartBtn');
+  if (dimStartBtn) dimStartBtn.addEventListener('click', () => {
+    if (!state.playing) startSession();
+    if (!state.dim){ state.dim = true; renderDimToggle(); savePrefs(); }
+    showDim();
+  });
 
   el.volSlider.addEventListener('input', (e) => {
     state.volume = clamp(Math.round(Number(e.target.value) || 0), 0, 100);
