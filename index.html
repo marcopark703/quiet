@@ -1545,7 +1545,7 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
       name: '고요한 찻집 (밤)',
       img: './assets/theme-night-teahouse.jpg',
       bright: 1.25, sat: 1.48, preset: 'brown',
-      accordLabel: 'BASE 실녹음 루프 · Gentle Rain on Window (CC0 · 레이어 준비 중)',
+      accordLabel: 'BASE 창가 밤비(루프) · MID 카페 테이블 웅성임(50% 루프 · fs-508377)',
       desc: '앰비라이트 · 월넛 우드 & 앰버 촛불 (균일 광량)'
     }
   };
@@ -1566,8 +1566,9 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
   const REAL_TOP_URLS = {
     temple: './assets/top-temple-bowl.mp3?v=1'
   };
-  const KYOTO_CHIMES = { key: 'kyoto_chimes',   url: './assets/top-kyoto-chimes.mp3?v=1',   gain: 0.34 };
-  const KYOTO_BIRDS  = { key: 'kyoto_birdsong', url: './assets/top-kyoto-birdsong.mp3?v=2', gain: 0.51, gapSec: 10.0 };
+  const KYOTO_CHIMES    = { key: 'kyoto_chimes',    url: './assets/top-kyoto-chimes.mp3?v=1',     gain: 0.34 };
+  const KYOTO_BIRDS     = { key: 'kyoto_birdsong',  url: './assets/top-kyoto-birdsong.mp3?v=2',   gain: 0.51, gapSec: 10.0 };
+  const TEAHOUSE_MURMUR = { key: 'teahouse_murmur', url: './assets/mid-teahouse-murmur.mp3?v=1',  gain: 0.46 };
   const realBaseBank = {
     buffers: {},
     loading: {},
@@ -1875,6 +1876,9 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
             };
             playBirdsOnce();
           });
+        } else if (themeId === 'teahouse'){
+          // v0.9.11: Cafe Table Murmur (fs-508377) 50%(0.46) 루프
+          this.startRealLoop(TEAHOUSE_MURMUR.key, TEAHOUSE_MURMUR.gain, myRunId, TEAHOUSE_MURMUR.url);
         }
       }
     }
