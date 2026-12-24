@@ -1524,14 +1524,14 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
       name: '한국 산사 (새벽)',
       img: './assets/theme-korean-temple.jpg',
       bright: 0.99, sat: 1.48, preset: 'bowl',
-      accordLabel: 'BASE Forest Wind with Crows (실녹음) · TOP Soft High Singing Bowl (원본 5초 후 반복)',
+      accordLabel: 'BASE Forest Wind with Crows · TOP Soft High Singing Bowl (5초 후 · 11.6초 여백 반복)',
       desc: '앰비라이트 · 솔빛 그린 & 한옥 브라운 (균일 광량)'
     },
     kyoto: {
       name: '교토 선(禪) 정원',
       img: './assets/theme-kyoto-garden.jpg',
       bright: 0.74, sat: 1.32, preset: 'bowl',
-      accordLabel: 'BASE 실녹음 루프 · Bamboo Leaves in Wind (CC0 · 레이어 준비 중)',
+      accordLabel: 'BASE 잔잔한 시골 분수 · TOP 교토 정원 / 안뜰 새·풍경 / 긴 여운 차임벨 (랜덤)',
       desc: '앰비라이트 · 이끼 초록 & 자갈 회색 (균일 광량)'
     },
     nordic: {
@@ -1559,13 +1559,18 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
   ============================================================ */
   const REAL_BASE_URLS = {
     temple:   './assets/base-temple.mp3?v=1',
-    kyoto:    './assets/base-kyoto.mp3?v=1',
+    kyoto:    './assets/base-kyoto.mp3?v=2',
     nordic:   './assets/base-nordic.mp3?v=1',
     teahouse: './assets/base-teahouse.mp3?v=1'
   };
   const REAL_TOP_URLS = {
     temple: './assets/top-temple-bowl.mp3?v=1'
   };
+  const KYOTO_TOP_URLS = [
+    './assets/top-kyoto-chime.mp3?v=1',
+    './assets/top-kyoto-garden.mp3?v=1',
+    './assets/top-kyoto-birds.mp3?v=1'
+  ];
   const realBaseBank = {
     buffers: {},
     loading: {},
@@ -1799,21 +1804,53 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
         // v0.9.2: 4개 공간 모두 선택한 CC0 실녹음 베이스 루프 + 한국 산사는 Zen Bowl 탑 노트
         this.startRealLoop(themeId, 0.92, myRunId);
         if (themeId === 'temple' && REAL_TOP_URLS.temple){
-          // v0.9.5: Soft High Singing Bowl (fs-170670) 원본 피치(1.0)·원본 음량(1.0)·5초 후 자연 반복
+          // v0.9.6: Soft High Singing Bowl (fs-170670) 원본 피치/음량, 5초 후 첫 타격, 끝 무음(6.6s) + 5s 추가 휴식 후 반복
           realBaseBank.load('temple', REAL_TOP_URLS.temple).then(buf => {
             if (!buf || !this.active || this.runId !== myRunId || !this.gain || !engine.ctx) return;
-            const firstId = setTimeout(() => {
+            const playBowlOnce = () => {
               if (!this.active || this.runId !== myRunId || !this.gain || !engine.ctx) return;
               const src = engine.ctx.createBufferSource();
               src.buffer = buf;
               src.playbackRate.value = 1.0;
-              src.loop = true;
               const g = engine.ctx.createGain();
               g.gain.value = 1.0;
               src.connect(g).connect(this.gain);
               src.start(engine.ctx.currentTime);
               this.nodes.push(src, g);
-            }, 5000);
+              const waitMs = (buf.duration + 5.0) * 1000;
+              const nextId = setTimeout(playBowlOnce, waitMs);
+              this.timers.push(nextId);
+            };
+            const firstId = setTimeout(playBowlOnce, 5000);
+            this.timers.push(firstId);
+          });
+        } else if (themeId === 'kyoto'){
+          // v0.9.6: 교토 선 정원 탑 — 교토 사찰 정원 / 안뜰 새·풍경 / 긴 여운 차임벨 랜덤 간헐 재생
+          Promise.all(KYOTO_TOP_URLS.map((u, idx) => realBaseBank.load('kyoto_' + idx, u))).then(bufs => {
+            const valid = bufs.filter(Boolean);
+            if (!valid.length || !this.active || this.runId !== myRunId) return;
+            let lastIdx = -1;
+            let isFirst = true;
+            const playRandomTop = () => {
+              if (!this.active || this.runId !== myRunId || !this.gain || !engine.ctx) return;
+              let idx = isFirst ? 0 : Math.floor(Math.random() * valid.length);
+              if (!isFirst && valid.length > 1 && idx === lastIdx) idx = (idx + 1) % valid.length;
+              lastIdx = idx;
+              isFirst = false;
+              const buf = valid[idx];
+              const src = engine.ctx.createBufferSource();
+              src.buffer = buf;
+              src.playbackRate.value = 1.0;
+              const g = engine.ctx.createGain();
+              g.gain.value = 0.88;
+              src.connect(g).connect(this.gain);
+              src.start(engine.ctx.currentTime);
+              this.nodes.push(src, g);
+              const restSec = 10 + Math.random() * 14;
+              const nextId = setTimeout(playRandomTop, (buf.duration + restSec) * 1000);
+              this.timers.push(nextId);
+            };
+            const firstId = setTimeout(playRandomTop, 3500);
             this.timers.push(firstId);
           });
         }
