@@ -1531,7 +1531,7 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
       name: '교토 선(禪) 정원',
       img: './assets/theme-kyoto-garden.jpg',
       bright: 0.74, sat: 1.32, preset: 'bowl',
-      accordLabel: '물소리(50%) · 차임벨(40% 루프) · 새소리(60% · 10초 여백 반복)',
+      accordLabel: '물소리(50%) · 차임벨(40% · 6~10초 조각/14~24초 여백) · 새소리(60% · 10초 여백)',
       desc: '앰비라이트 · 이끼 초록 & 자갈 회색 (균일 광량)'
     },
     nordic: {
@@ -1823,8 +1823,36 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
             this.timers.push(firstId);
           });
         } else if (themeId === 'kyoto'){
-          // v0.9.9: 차임벨 40%(0.34) 루프 + 새소리 60%(0.51) 10초 여백 반복
-          this.startRealLoop(KYOTO_CHIMES.key, KYOTO_CHIMES.gain, myRunId, KYOTO_CHIMES.url);
+          // v0.9.10: 차임벨 40%(0.34) 6~10초 랜덤 구간 + 14~24초 여백 / 새소리 60%(0.51) 10초 여백
+          realBaseBank.load(KYOTO_CHIMES.key, KYOTO_CHIMES.url).then(buf => {
+            if (!buf || !this.active || this.runId !== myRunId || !this.gain || !engine.ctx) return;
+            const playChimeDrift = () => {
+              if (!this.active || this.runId !== myRunId || !this.gain || !engine.ctx) return;
+              const ctxNow = engine.ctx;
+              const t0 = ctxNow.currentTime;
+              const sliceDur = Math.min(buf.duration - 1, 6 + Math.random() * 4);
+              const maxOffset = Math.max(0, buf.duration - sliceDur - 0.5);
+              const offset = Math.random() * maxOffset;
+              const fadeIn = 1.4;
+              const fadeOut = 2.4;
+              const src = ctxNow.createBufferSource();
+              src.buffer = buf;
+              src.playbackRate.value = 1.0;
+              const g = ctxNow.createGain();
+              g.gain.setValueAtTime(0.0001, t0);
+              g.gain.linearRampToValueAtTime(KYOTO_CHIMES.gain, t0 + fadeIn);
+              g.gain.setValueAtTime(KYOTO_CHIMES.gain, Math.max(t0 + fadeIn + 0.1, t0 + sliceDur - fadeOut));
+              g.gain.linearRampToValueAtTime(0.0001, t0 + sliceDur);
+              src.connect(g).connect(this.gain);
+              src.start(t0, offset, sliceDur);
+              this.nodes.push(src, g);
+              const restSec = 14 + Math.random() * 10;
+              const nextId = setTimeout(playChimeDrift, (sliceDur + restSec) * 1000);
+              this.timers.push(nextId);
+            };
+            const firstId = setTimeout(playChimeDrift, 4500);
+            this.timers.push(firstId);
+          });
           realBaseBank.load(KYOTO_BIRDS.key, KYOTO_BIRDS.url).then(buf => {
             if (!buf || !this.active || this.runId !== myRunId || !this.gain || !engine.ctx) return;
             const playBirdsOnce = () => {
