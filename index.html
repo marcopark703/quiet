@@ -1816,7 +1816,7 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
   function renderTheme(){
     const t = SPACE_THEMES[activeThemeId] || SPACE_THEMES.temple;
     $$('#themeGrid .theme-card').forEach(b => {
-      const on = b.dataset.theme === activeThemeId;
+      const on = accordEnabled && b.dataset.theme === activeThemeId;
       b.classList.toggle('is-selected', on);
       b.setAttribute('aria-pressed', String(on));
     });
@@ -1826,8 +1826,13 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
     if (ad) ad.textContent = accordEnabled ? t.accordLabel : '꺼짐 — 아래 단일 사운드(01~04)만 재생됩니다.';
     if (accordEnabled && el.nowName){
       el.nowName.textContent = t.name;
-      if (el.nowTag) el.nowTag.textContent = '3층 사운드 어코드';
+      if (el.nowTag) el.nowTag.textContent = '공간 사운드';
     }
+    $$('.preset-card').forEach(b => {
+      const on = !accordEnabled && b.dataset.preset === state.preset;
+      b.classList.toggle('is-selected', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
     if (el.dimAmbilight){
       el.dimAmbilight.style.backgroundImage = `url('${t.img}')`;
       el.dimAmbilight.style.setProperty('--ambi-bright', String(t.bright));
@@ -1846,13 +1851,6 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
       localStorage.setItem('quiet_accord_v8', 'true');
     } catch(_) {}
     renderTheme();
-    const targetPreset = SPACE_THEMES[id].preset;
-    if (targetPreset && targetPreset !== state.preset){
-      state.preset = targetPreset;
-      savePrefs();
-      renderPreset();
-      renderTheme(); // keep play-bar title showing the selected space theme
-    }
     if (state.playing){
       engine.stop(0.18);
       setTimeout(() => { if (state.playing && accordEnabled) accordEngine.start(id); }, 200);
@@ -2211,13 +2209,15 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
   ============================================================ */
   function renderPreset(){
     $$('.preset-card').forEach(b => {
-      const on = b.dataset.preset === state.preset;
+      const on = !accordEnabled && b.dataset.preset === state.preset;
       b.classList.toggle('is-selected', on);
       b.setAttribute('aria-pressed', String(on));
     });
     const p = PRESETS[state.preset];
-    el.nowName.textContent = p.name;
-    el.nowTag.textContent = p.tag;
+    if (!accordEnabled){
+      el.nowName.textContent = p.name;
+      el.nowTag.textContent = p.tag;
+    }
     el.nowMark.className = 'now-mark mark-' + state.preset;
     document.body.dataset.preset = state.preset;
     renderBreath();
