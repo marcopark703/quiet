@@ -1531,7 +1531,7 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
       name: '교토 선(禪) 정원',
       img: './assets/theme-kyoto-garden.jpg',
       bright: 0.74, sat: 1.32, preset: 'bowl',
-      accordLabel: 'BASE 잔잔한 시골 분수 · TOP 교토 정원 / 안뜰 새·풍경 / 긴 여운 차임벨 (랜덤)',
+      accordLabel: '3종 동시 루프 · 물소리(50%) + 교토 사찰 정원 + Wild Songbird (fs-125781)',
       desc: '앰비라이트 · 이끼 초록 & 자갈 회색 (균일 광량)'
     },
     nordic: {
@@ -1566,10 +1566,9 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
   const REAL_TOP_URLS = {
     temple: './assets/top-temple-bowl.mp3?v=1'
   };
-  const KYOTO_TOP_URLS = [
-    './assets/top-kyoto-chime.mp3?v=1',
-    './assets/top-kyoto-garden.mp3?v=1',
-    './assets/top-kyoto-birds.mp3?v=1'
+  const KYOTO_LOOP_URLS = [
+    { key: 'kyoto_garden',   url: './assets/top-kyoto-garden.mp3?v=1',   gain: 0.85 },
+    { key: 'kyoto_birdsong', url: './assets/top-kyoto-birdsong.mp3?v=1', gain: 0.85 }
   ];
   const realBaseBank = {
     buffers: {},
@@ -1611,7 +1610,7 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
       }, delay);
       this.timers.push(id);
     },
-    startRealLoop(id, gainVal, myRunId){
+    startRealLoop(id, gainVal, myRunId, urlOverride){
       const playPass = (buf, isFirst) => {
         if (!this.active || this.runId !== myRunId || !this.gain || !engine.ctx) return;
         const XFADE = Math.min(2.6, Math.max(1.2, buf.duration * 0.22));
@@ -1634,7 +1633,7 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
         const tid = setTimeout(() => playPass(buf, false), nextDelayMs);
         this.timers.push(tid);
       };
-      realBaseBank.load(id).then(buf => {
+      realBaseBank.load(id, urlOverride).then(buf => {
         if (!buf || !this.active || this.runId !== myRunId) return;
         playPass(buf, true);
       });
@@ -1801,8 +1800,9 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
       this.nodes.push(out);
 
       if (REAL_BASE_URLS[themeId]){
-        // v0.9.2: 4개 공간 모두 선택한 CC0 실녹음 베이스 루프 + 한국 산사는 Zen Bowl 탑 노트
-        this.startRealLoop(themeId, 0.92, myRunId);
+        // v0.9.7: 교토는 물소리(50%) + 교토 사찰 정원 + Wild Songbird (fs-125781) 3종 동시 개별 루프
+        const baseGain = (themeId === 'kyoto') ? 0.46 : 0.92;
+        this.startRealLoop(themeId, baseGain, myRunId);
         if (themeId === 'temple' && REAL_TOP_URLS.temple){
           // v0.9.6: Soft High Singing Bowl (fs-170670) 원본 피치/음량, 5초 후 첫 타격, 끝 무음(6.6s) + 5s 추가 휴식 후 반복
           realBaseBank.load('temple', REAL_TOP_URLS.temple).then(buf => {
@@ -1825,33 +1825,8 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
             this.timers.push(firstId);
           });
         } else if (themeId === 'kyoto'){
-          // v0.9.6: 교토 선 정원 탑 — 교토 사찰 정원 / 안뜰 새·풍경 / 긴 여운 차임벨 랜덤 간헐 재생
-          Promise.all(KYOTO_TOP_URLS.map((u, idx) => realBaseBank.load('kyoto_' + idx, u))).then(bufs => {
-            const valid = bufs.filter(Boolean);
-            if (!valid.length || !this.active || this.runId !== myRunId) return;
-            let lastIdx = -1;
-            let isFirst = true;
-            const playRandomTop = () => {
-              if (!this.active || this.runId !== myRunId || !this.gain || !engine.ctx) return;
-              let idx = isFirst ? 0 : Math.floor(Math.random() * valid.length);
-              if (!isFirst && valid.length > 1 && idx === lastIdx) idx = (idx + 1) % valid.length;
-              lastIdx = idx;
-              isFirst = false;
-              const buf = valid[idx];
-              const src = engine.ctx.createBufferSource();
-              src.buffer = buf;
-              src.playbackRate.value = 1.0;
-              const g = engine.ctx.createGain();
-              g.gain.value = 0.88;
-              src.connect(g).connect(this.gain);
-              src.start(engine.ctx.currentTime);
-              this.nodes.push(src, g);
-              const restSec = 10 + Math.random() * 14;
-              const nextId = setTimeout(playRandomTop, (buf.duration + restSec) * 1000);
-              this.timers.push(nextId);
-            };
-            const firstId = setTimeout(playRandomTop, 3500);
-            this.timers.push(firstId);
+          KYOTO_LOOP_URLS.forEach(item => {
+            this.startRealLoop(item.key, item.gain, myRunId, item.url);
           });
         }
       }

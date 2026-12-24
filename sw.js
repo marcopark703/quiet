@@ -1,5 +1,5 @@
 /* QUIET v0.1 — 최소 오프라인 셸 (정적 파일 캐시) */
-const CACHE = 'quiet-v0.9-6';
+const CACHE = 'quiet-v0.9-7';
 const ASSETS = [
   './',
   './index.html',
@@ -11,9 +11,8 @@ const ASSETS = [
   './assets/base-temple.mp3?v=1',
   './assets/top-temple-bowl.mp3?v=1',
   './assets/base-kyoto.mp3?v=2',
-  './assets/top-kyoto-chime.mp3?v=1',
   './assets/top-kyoto-garden.mp3?v=1',
-  './assets/top-kyoto-birds.mp3?v=1',
+  './assets/top-kyoto-birdsong.mp3?v=1',
   './assets/base-nordic.mp3?v=1',
   './assets/base-teahouse.mp3?v=1',
   './assets/theme-korean-temple.jpg',
