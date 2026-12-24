@@ -1531,7 +1531,7 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
       name: '교토 선(禪) 정원',
       img: './assets/theme-kyoto-garden.jpg',
       bright: 0.74, sat: 1.32, preset: 'bowl',
-      accordLabel: '3종 동시 루프 · 물소리(50%) + 차임벨(77초) + Wild Songbird (저역 컷)',
+      accordLabel: '물소리(50%) · 차임벨(40% 루프) · 새소리(60% · 10초 여백 반복)',
       desc: '앰비라이트 · 이끼 초록 & 자갈 회색 (균일 광량)'
     },
     nordic: {
@@ -1566,10 +1566,8 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
   const REAL_TOP_URLS = {
     temple: './assets/top-temple-bowl.mp3?v=1'
   };
-  const KYOTO_LOOP_URLS = [
-    { key: 'kyoto_chimes',   url: './assets/top-kyoto-chimes.mp3?v=1',   gain: 0.85 },
-    { key: 'kyoto_birdsong', url: './assets/top-kyoto-birdsong.mp3?v=2', gain: 0.85 }
-  ];
+  const KYOTO_CHIMES = { key: 'kyoto_chimes',   url: './assets/top-kyoto-chimes.mp3?v=1',   gain: 0.34 };
+  const KYOTO_BIRDS  = { key: 'kyoto_birdsong', url: './assets/top-kyoto-birdsong.mp3?v=2', gain: 0.51, gapSec: 10.0 };
   const realBaseBank = {
     buffers: {},
     loading: {},
@@ -1825,8 +1823,29 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
             this.timers.push(firstId);
           });
         } else if (themeId === 'kyoto'){
-          KYOTO_LOOP_URLS.forEach(item => {
-            this.startRealLoop(item.key, item.gain, myRunId, item.url);
+          // v0.9.9: 차임벨 40%(0.34) 루프 + 새소리 60%(0.51) 10초 여백 반복
+          this.startRealLoop(KYOTO_CHIMES.key, KYOTO_CHIMES.gain, myRunId, KYOTO_CHIMES.url);
+          realBaseBank.load(KYOTO_BIRDS.key, KYOTO_BIRDS.url).then(buf => {
+            if (!buf || !this.active || this.runId !== myRunId || !this.gain || !engine.ctx) return;
+            const playBirdsOnce = () => {
+              if (!this.active || this.runId !== myRunId || !this.gain || !engine.ctx) return;
+              const ctxNow = engine.ctx;
+              const t0 = ctxNow.currentTime;
+              const src = ctxNow.createBufferSource();
+              src.buffer = buf;
+              src.playbackRate.value = 1.0;
+              const g = ctxNow.createGain();
+              g.gain.setValueAtTime(0.0001, t0);
+              g.gain.linearRampToValueAtTime(KYOTO_BIRDS.gain, t0 + 1.0);
+              g.gain.setValueAtTime(KYOTO_BIRDS.gain, Math.max(t0 + 1.1, t0 + buf.duration - 1.2));
+              g.gain.linearRampToValueAtTime(0.0001, t0 + buf.duration);
+              src.connect(g).connect(this.gain);
+              src.start(t0);
+              this.nodes.push(src, g);
+              const nextId = setTimeout(playBirdsOnce, (buf.duration + KYOTO_BIRDS.gapSec) * 1000);
+              this.timers.push(nextId);
+            };
+            playBirdsOnce();
           });
         }
       }
