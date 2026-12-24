@@ -1524,7 +1524,7 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
       name: '한국 산사 (새벽)',
       img: './assets/theme-korean-temple.jpg',
       bright: 0.99, sat: 1.48, preset: 'bowl',
-      accordLabel: 'BASE 실녹음 루프 · Forest Wind with Crows (CC0 · 레이어 준비 중)',
+      accordLabel: 'BASE Forest Wind with Crows (실녹음) · TOP Zen Bowl (실녹음 · 24~42초 여백)',
       desc: '앰비라이트 · 솔빛 그린 & 한옥 브라운 (균일 광량)'
     },
     kyoto: {
@@ -1784,8 +1784,18 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
       this.nodes.push(out);
 
       if (REAL_BASE_URLS[themeId]){
-        // v0.9.1: 4개 공간 모두 선택한 CC0 실녹음 베이스 단독 이음새 없는 루프
+        // v0.9.2: 4개 공간 모두 선택한 CC0 실녹음 베이스 루프 + 한국 산사는 Zen Bowl 탑 노트
         this.startRealLoop(themeId, 0.92, myRunId);
+        if (themeId === 'temple'){
+          loadBowlBank(ctx).then(() => {
+            if (!this.active || this.runId !== myRunId) return;
+            const firstId = setTimeout(() => {
+              if (this.active && this.runId === myRunId) this.playTopBowl(0.55);
+            }, 2200);
+            this.timers.push(firstId);
+            this.schedule(() => this.playTopBowl(0.52), 24000, 42000);
+          });
+        }
       }
     }
   };
