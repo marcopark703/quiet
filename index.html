@@ -1538,14 +1538,14 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
       name: '북유럽 호숫가',
       img: './assets/theme-nordic-lake.jpg',
       bright: 0.52, sat: 1.32, preset: 'pink',
-      accordLabel: 'BASE 숙성 안개 공기 · MID 9.5초 호수 잔물결 · TOP 먼 물새 1마디',
+      accordLabel: 'BASE 실녹음 루프 · Gentle Lake Water Lapping (CC0 · 레이어 준비 중)',
       desc: '앰비라이트 · 피오르 블루 & 은빛 안개 (균일 광량)'
     },
     teahouse: {
       name: '고요한 찻집 (밤)',
       img: './assets/theme-night-teahouse.jpg',
       bright: 1.25, sat: 1.48, preset: 'brown',
-      accordLabel: 'BASE 따뜻한 실내 공기 · MID 창가 밤비 · TOP 주전자 온기 & 먼 종 1타',
+      accordLabel: 'BASE 실녹음 루프 · Gentle Rain on Window (CC0 · 레이어 준비 중)',
       desc: '앰비라이트 · 월넛 우드 & 앰버 촛불 (균일 광량)'
     }
   };
@@ -1558,8 +1558,10 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
      한국/교토는 CC0 실녹음 더블 버퍼 크로스페이드 루프(이음새 없음)
   ============================================================ */
   const REAL_BASE_URLS = {
-    temple: './assets/base-temple.mp3?v=1',
-    kyoto:  './assets/base-kyoto.mp3?v=1'
+    temple:   './assets/base-temple.mp3?v=1',
+    kyoto:    './assets/base-kyoto.mp3?v=1',
+    nordic:   './assets/base-nordic.mp3?v=1',
+    teahouse: './assets/base-teahouse.mp3?v=1'
   };
   const realBaseBank = {
     buffers: {},
@@ -1601,9 +1603,9 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
       this.timers.push(id);
     },
     startRealLoop(id, gainVal, myRunId){
-      const XFADE = 2.6;
       const playPass = (buf, isFirst) => {
         if (!this.active || this.runId !== myRunId || !this.gain || !engine.ctx) return;
+        const XFADE = Math.min(2.6, Math.max(1.2, buf.duration * 0.22));
         const ctx = engine.ctx;
         const now = ctx.currentTime;
         const src = ctx.createBufferSource();
@@ -1774,27 +1776,16 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
       this.lastTop = 0;
       const myRunId = this.runId;
       const out = ctx.createGain();
-      const targetOut = (themeId === 'temple' || themeId === 'kyoto') ? 0.95 : 0.55;
+      const targetOut = REAL_BASE_URLS[themeId] ? 0.95 : 0.55;
       out.gain.setValueAtTime(0.0001, ctx.currentTime);
       out.gain.linearRampToValueAtTime(targetOut, ctx.currentTime + 1.0);
       out.connect(engine.master);
       this.gain = out;
       this.nodes.push(out);
 
-      if (themeId === 'temple' || themeId === 'kyoto'){
-        // v0.9: 선택한 CC0 실녹음 베이스만 이음새 없이 루프 (추가 레이어는 다음 단계)
+      if (REAL_BASE_URLS[themeId]){
+        // v0.9.1: 4개 공간 모두 선택한 CC0 실녹음 베이스 단독 이음새 없는 루프
         this.startRealLoop(themeId, 0.92, myRunId);
-      } else if (themeId === 'nordic'){
-        // BASE 숙성 안개 + MID 9.5초 호수 잔물결 + TOP 먼 물새 1마디
-        this.makeBed('pink',  'lowpass', 690, 0.6, 0.14, 0.07, 110);
-        this.makeBed('brown', 'lowpass', 420, 0.85, 0.30, 0.105, 190);
-        this.schedule(() => this.playDistantBird(), 24000, 48000);
-      } else {
-        // teahouse: BASE 따뜻한 실내 브라운 + MID 창가 밤비 + TOP 주전자 온기 & 먼 종 1타
-        this.makeBed('brown', 'lowpass', 320, 0.7, 0.32, 0.06, 55);
-        this.makeBed('pink',  'bandpass', 1050, 0.8, 0.09, 0.14, 160);
-        this.makeBed('pink',  'lowpass', 1550, 0.6, 0.045, 0.22, 120);
-        this.schedule(() => this.playTopBowl(0.32), 34000, 56000);
       }
     }
   };
