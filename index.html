@@ -1545,7 +1545,7 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
       name: '고요한 찻집 (밤)',
       img: './assets/theme-night-teahouse.jpg',
       bright: 1.25, sat: 1.48, preset: 'brown',
-      accordLabel: 'BASE 밤 도시 창가 빗소리(루프 · fs-380651) · MID 카페 테이블 웅성임(50% 루프 · fs-508377)',
+      accordLabel: 'BASE 카페 테이블 웅성임(메인 루프 · fs-508377) · SUB 밤 도시 창가 빗소리(절반 · fs-380651)',
       desc: '앰비라이트 · 월넛 우드 & 앰버 촛불 (균일 광량)'
     }
   };
@@ -1569,7 +1569,7 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
   const KYOTO_CHIMES    = { key: 'kyoto_chimes',    url: './assets/top-kyoto-chimes.mp3?v=1',     gain: 0.34 };
   const KYOTO_BIRDS     = { key: 'kyoto_birdsong',  url: './assets/top-kyoto-birdsong.mp3?v=2',   gain: 0.51, gapSec: 10.0 };
   const NORDIC_RAIN     = { key: 'nordic_rain',     url: './assets/top-nordic-rain.mp3?v=1',      gain: 0.72 };
-  const TEAHOUSE_MURMUR = { key: 'teahouse_murmur', url: './assets/mid-teahouse-murmur.mp3?v=1',  gain: 0.46 };
+  const TEAHOUSE_MURMUR = { key: 'teahouse_murmur', url: './assets/mid-teahouse-murmur.mp3?v=1',  gain: 0.88 };
   const realBaseBank = {
     buffers: {},
     loading: {},
@@ -1801,7 +1801,7 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
 
       if (REAL_BASE_URLS[themeId]){
         // v0.9.7: 교토는 물소리(50%) + 교토 사찰 정원 + Wild Songbird (fs-125781) 3종 동시 개별 루프
-        const baseGain = (themeId === 'kyoto') ? 0.46 : 0.92;
+        const baseGain = (themeId === 'kyoto' || themeId === 'teahouse') ? 0.46 : 0.92;
         this.startRealLoop(themeId, baseGain, myRunId);
         if (themeId === 'temple' && REAL_TOP_URLS.temple){
           // v0.9.6: Soft High Singing Bowl (fs-170670) 원본 피치/음량, 5초 후 첫 타격, 끝 무음(6.6s) + 5s 추가 휴식 후 반복
