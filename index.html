@@ -1524,7 +1524,7 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
       name: '한국 산사 (새벽)',
       img: './assets/theme-korean-temple.jpg',
       bright: 0.99, sat: 1.48, preset: 'bowl',
-      accordLabel: 'BASE Forest Wind with Crows (실녹음) · TOP Zen Bowl (실녹음 · 24~42초 여백)',
+      accordLabel: 'BASE Forest Wind with Crows (실녹음) · TOP Zen Bowl 원본 여운 (볼륨 50% · 10~22초 여백)',
       desc: '앰비라이트 · 솔빛 그린 & 한옥 브라운 (균일 광량)'
     },
     kyoto: {
@@ -1649,22 +1649,30 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
         });
       }, 900);
     },
-    playTopBowl(gainVal){
+    playTopBowl(gainVal, rawFull){
       const ctx = engine.ctx;
-      if (!ctx || !this.gain || !bowlBank.buffers.length) return;
+      if (!ctx || !this.gain || !bowlBank.buffers.length) return 0;
       const now = ctx.currentTime;
-      if (now - this.lastTop < 10) return;
+      if (now - this.lastTop < 10) return 0;
       this.lastTop = now;
       const buf = bowlBank.buffers[Math.floor(Math.random() * bowlBank.buffers.length)];
       const src = ctx.createBufferSource();
       src.buffer = buf;
-      src.playbackRate.value = 0.96 + Math.random() * 0.08;
       const g = ctx.createGain();
-      g.gain.setValueAtTime(0.0001, now);
-      g.gain.linearRampToValueAtTime(gainVal, now + 0.08);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + Math.min(buf.duration, 18));
+      if (rawFull){
+        // v0.9.3: 원본 피치(1.0)·원본 길이·자연 감쇠 그대로 두고 볼륨만 반(0.5)으로
+        src.playbackRate.value = 1.0;
+        g.gain.setValueAtTime(gainVal, now);
+      } else {
+        src.playbackRate.value = 0.96 + Math.random() * 0.08;
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(gainVal, now + 0.08);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + Math.min(buf.duration, 18));
+      }
       src.connect(g).connect(this.gain);
       src.start(now);
+      this.nodes.push(src, g);
+      return buf.duration;
     },
     playSuikinkutsu(){
       // 땅속 항아리에 떨어지는 맑은 물방울 공명 (비배음 사인 + 긴 감쇠)
@@ -1789,11 +1797,16 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
         if (themeId === 'temple'){
           loadBowlBank(ctx).then(() => {
             if (!this.active || this.runId !== myRunId) return;
-            const firstId = setTimeout(() => {
-              if (this.active && this.runId === myRunId) this.playTopBowl(0.55);
-            }, 2200);
+            const runStrike = () => {
+              if (!this.active || this.runId !== myRunId) return;
+              const dur = this.playTopBowl(0.5, true) || 65;
+              // 원본 65초 여운이 끝난 뒤 10~22초 고요한 여백을 두고 다음 타격
+              const waitMs = (dur + 10 + Math.random() * 12) * 1000;
+              const tid = setTimeout(runStrike, waitMs);
+              this.timers.push(tid);
+            };
+            const firstId = setTimeout(runStrike, 2000);
             this.timers.push(firstId);
-            this.schedule(() => this.playTopBowl(0.52), 24000, 42000);
           });
         }
       }
