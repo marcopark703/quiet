@@ -1524,7 +1524,7 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
       name: '한국 산사 (새벽)',
       img: './assets/theme-korean-temple.jpg',
       bright: 0.99, sat: 1.48, preset: 'bowl',
-      accordLabel: 'BASE Forest Wind with Crows (실녹음) · TOP Zen Bowl 원본 여운 (볼륨 50% · 10~22초 여백)',
+      accordLabel: 'BASE Forest Wind with Crows (실녹음) · TOP Soft High Singing Bowl (원본 5초 후 반복)',
       desc: '앰비라이트 · 솔빛 그린 & 한옥 브라운 (균일 광량)'
     },
     kyoto: {
@@ -1563,20 +1563,24 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
     nordic:   './assets/base-nordic.mp3?v=1',
     teahouse: './assets/base-teahouse.mp3?v=1'
   };
+  const REAL_TOP_URLS = {
+    temple: './assets/top-temple-bowl.mp3?v=1'
+  };
   const realBaseBank = {
     buffers: {},
     loading: {},
-    load(id){
-      const url = REAL_BASE_URLS[id];
+    load(id, urlOverride){
+      const key = urlOverride ? ('top_' + id) : id;
+      const url = urlOverride || REAL_BASE_URLS[id];
       if (!url || !engine.ctx) return Promise.resolve(null);
-      if (this.buffers[id]) return Promise.resolve(this.buffers[id]);
-      if (this.loading[id]) return this.loading[id];
-      this.loading[id] = fetch(url)
+      if (this.buffers[key]) return Promise.resolve(this.buffers[key]);
+      if (this.loading[key]) return this.loading[key];
+      this.loading[key] = fetch(url)
         .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
         .then(ab => engine.ctx.decodeAudioData(ab))
-        .then(buf => { this.buffers[id] = buf; delete this.loading[id]; return buf; })
-        .catch(() => { delete this.loading[id]; return null; });
-      return this.loading[id];
+        .then(buf => { this.buffers[key] = buf; delete this.loading[key]; return buf; })
+        .catch(() => { delete this.loading[key]; return null; });
+      return this.loading[key];
     }
   };
 
@@ -1794,18 +1798,22 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
       if (REAL_BASE_URLS[themeId]){
         // v0.9.2: 4개 공간 모두 선택한 CC0 실녹음 베이스 루프 + 한국 산사는 Zen Bowl 탑 노트
         this.startRealLoop(themeId, 0.92, myRunId);
-        if (themeId === 'temple'){
-          loadBowlBank(ctx).then(() => {
-            if (!this.active || this.runId !== myRunId) return;
-            const runStrike = () => {
-              if (!this.active || this.runId !== myRunId) return;
-              const dur = this.playTopBowl(0.5, true) || 65;
-              // 원본 65초 여운이 끝난 뒤 10~22초 고요한 여백을 두고 다음 타격
-              const waitMs = (dur + 10 + Math.random() * 12) * 1000;
-              const tid = setTimeout(runStrike, waitMs);
-              this.timers.push(tid);
-            };
-            const firstId = setTimeout(runStrike, 2000);
+        if (themeId === 'temple' && REAL_TOP_URLS.temple){
+          // v0.9.5: Soft High Singing Bowl (fs-170670) 원본 피치(1.0)·원본 음량(1.0)·5초 후 자연 반복
+          realBaseBank.load('temple', REAL_TOP_URLS.temple).then(buf => {
+            if (!buf || !this.active || this.runId !== myRunId || !this.gain || !engine.ctx) return;
+            const firstId = setTimeout(() => {
+              if (!this.active || this.runId !== myRunId || !this.gain || !engine.ctx) return;
+              const src = engine.ctx.createBufferSource();
+              src.buffer = buf;
+              src.playbackRate.value = 1.0;
+              src.loop = true;
+              const g = engine.ctx.createGain();
+              g.gain.value = 1.0;
+              src.connect(g).connect(this.gain);
+              src.start(engine.ctx.currentTime);
+              this.nodes.push(src, g);
+            }, 5000);
             this.timers.push(firstId);
           });
         }
