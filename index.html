@@ -1538,14 +1538,14 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
       name: '북유럽 호숫가',
       img: './assets/theme-nordic-lake.jpg',
       bright: 0.52, sat: 1.32, preset: 'pink',
-      accordLabel: 'BASE 실녹음 루프 · Gentle Lake Water Lapping (CC0 · 레이어 준비 중)',
+      accordLabel: 'BASE 호숫가 잔물결(루프 · fs-464801) · TOP 시골 빗방울(루프 · fs-200271)',
       desc: '앰비라이트 · 피오르 블루 & 은빛 안개 (균일 광량)'
     },
     teahouse: {
       name: '고요한 찻집 (밤)',
       img: './assets/theme-night-teahouse.jpg',
       bright: 1.25, sat: 1.48, preset: 'brown',
-      accordLabel: 'BASE 창가 밤비(루프) · MID 카페 테이블 웅성임(50% 루프 · fs-508377)',
+      accordLabel: 'BASE 밤 도시 창가 빗소리(루프 · fs-380651) · MID 카페 테이블 웅성임(50% 루프 · fs-508377)',
       desc: '앰비라이트 · 월넛 우드 & 앰버 촛불 (균일 광량)'
     }
   };
@@ -1560,14 +1560,15 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
   const REAL_BASE_URLS = {
     temple:   './assets/base-temple.mp3?v=1',
     kyoto:    './assets/base-kyoto.mp3?v=2',
-    nordic:   './assets/base-nordic.mp3?v=1',
-    teahouse: './assets/base-teahouse.mp3?v=1'
+    nordic:   './assets/base-nordic.mp3?v=2',
+    teahouse: './assets/base-teahouse.mp3?v=2'
   };
   const REAL_TOP_URLS = {
     temple: './assets/top-temple-bowl.mp3?v=1'
   };
   const KYOTO_CHIMES    = { key: 'kyoto_chimes',    url: './assets/top-kyoto-chimes.mp3?v=1',     gain: 0.34 };
   const KYOTO_BIRDS     = { key: 'kyoto_birdsong',  url: './assets/top-kyoto-birdsong.mp3?v=2',   gain: 0.51, gapSec: 10.0 };
+  const NORDIC_RAIN     = { key: 'nordic_rain',     url: './assets/top-nordic-rain.mp3?v=1',      gain: 0.72 };
   const TEAHOUSE_MURMUR = { key: 'teahouse_murmur', url: './assets/mid-teahouse-murmur.mp3?v=1',  gain: 0.46 };
   const realBaseBank = {
     buffers: {},
@@ -1876,6 +1877,9 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
             };
             playBirdsOnce();
           });
+        } else if (themeId === 'nordic'){
+          // v0.9.12: Rural Light Rain (fs-200271) 탑 레이어 루프
+          this.startRealLoop(NORDIC_RAIN.key, NORDIC_RAIN.gain, myRunId, NORDIC_RAIN.url);
         } else if (themeId === 'teahouse'){
           // v0.9.11: Cafe Table Murmur (fs-508377) 50%(0.46) 루프
           this.startRealLoop(TEAHOUSE_MURMUR.key, TEAHOUSE_MURMUR.gain, myRunId, TEAHOUSE_MURMUR.url);
