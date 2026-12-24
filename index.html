@@ -1524,14 +1524,14 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
       name: '한국 산사 (새벽)',
       img: './assets/theme-korean-temple.jpg',
       bright: 0.99, sat: 1.48, preset: 'bowl',
-      accordLabel: 'BASE 숙성 솔바람 · MID 산속 숨결 · TOP Zen Bowl 실녹음 (20~38초 여백)',
+      accordLabel: 'BASE 실녹음 루프 · Forest Wind with Crows (CC0 · 레이어 준비 중)',
       desc: '앰비라이트 · 솔빛 그린 & 한옥 브라운 (균일 광량)'
     },
     kyoto: {
       name: '교토 선(禪) 정원',
       img: './assets/theme-kyoto-garden.jpg',
       bright: 0.74, sat: 1.32, preset: 'bowl',
-      accordLabel: 'BASE 정원 바람 · MID 얕은 물결 · TOP 스이킨쿠쓰·시시오도시 (교차 쿨다운)',
+      accordLabel: 'BASE 실녹음 루프 · Bamboo Leaves in Wind (CC0 · 레이어 준비 중)',
       desc: '앰비라이트 · 이끼 초록 & 자갈 회색 (균일 광량)'
     },
     nordic: {
@@ -1554,9 +1554,30 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
   let accordEnabled = (localStorage.getItem('quiet_accord_v8') ?? 'true') !== 'false';
 
   /* ============================================================
-     QUIET v0.8 — 3-Layer Soundscape Accord Engine
-     BASE (숙성 공기층) + MID (느린 숨결/물결/밤비) + TOP (겹침 금지 포인트)
+     QUIET v0.9 — Real Recording Base Loops + Accord Engine
+     한국/교토는 CC0 실녹음 더블 버퍼 크로스페이드 루프(이음새 없음)
   ============================================================ */
+  const REAL_BASE_URLS = {
+    temple: './assets/base-temple.mp3?v=1',
+    kyoto:  './assets/base-kyoto.mp3?v=1'
+  };
+  const realBaseBank = {
+    buffers: {},
+    loading: {},
+    load(id){
+      const url = REAL_BASE_URLS[id];
+      if (!url || !engine.ctx) return Promise.resolve(null);
+      if (this.buffers[id]) return Promise.resolve(this.buffers[id]);
+      if (this.loading[id]) return this.loading[id];
+      this.loading[id] = fetch(url)
+        .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+        .then(ab => engine.ctx.decodeAudioData(ab))
+        .then(buf => { this.buffers[id] = buf; delete this.loading[id]; return buf; })
+        .catch(() => { delete this.loading[id]; return null; });
+      return this.loading[id];
+    }
+  };
+
   const accordEngine = {
     nodes: [],
     timers: [],
@@ -1564,6 +1585,7 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
     active: false,
     themeId: null,
     lastTop: 0,
+    runId: 0,
 
     clearTimers(){
       this.timers.forEach(t => clearTimeout(t));
@@ -1578,8 +1600,37 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
       }, delay);
       this.timers.push(id);
     },
+    startRealLoop(id, gainVal, myRunId){
+      const XFADE = 2.6;
+      const playPass = (buf, isFirst) => {
+        if (!this.active || this.runId !== myRunId || !this.gain || !engine.ctx) return;
+        const ctx = engine.ctx;
+        const now = ctx.currentTime;
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const g = ctx.createGain();
+        const fadeIn = isFirst ? 1.2 : XFADE;
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(gainVal, now + fadeIn);
+        const fadeOutStart = Math.max(now + fadeIn + 0.1, now + buf.duration - XFADE);
+        g.gain.setValueAtTime(gainVal, fadeOutStart);
+        g.gain.linearRampToValueAtTime(0.0001, now + buf.duration);
+        src.connect(g).connect(this.gain);
+        src.start(now);
+        src.stop(now + buf.duration + 0.05);
+        this.nodes.push(src, g);
+        const nextDelayMs = Math.max(1000, (buf.duration - XFADE) * 1000);
+        const tid = setTimeout(() => playPass(buf, false), nextDelayMs);
+        this.timers.push(tid);
+      };
+      realBaseBank.load(id).then(buf => {
+        if (!buf || !this.active || this.runId !== myRunId) return;
+        playPass(buf, true);
+      });
+    },
     stop(){
       this.active = false;
+      this.runId += 1;
       this.clearTimers();
       const ctx = engine.ctx;
       if (this.gain && ctx){
@@ -1721,30 +1772,18 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
       this.active = true;
       this.themeId = themeId;
       this.lastTop = 0;
+      const myRunId = this.runId;
       const out = ctx.createGain();
+      const targetOut = (themeId === 'temple' || themeId === 'kyoto') ? 0.95 : 0.55;
       out.gain.setValueAtTime(0.0001, ctx.currentTime);
-      out.gain.linearRampToValueAtTime(0.55, ctx.currentTime + 1.4);
+      out.gain.linearRampToValueAtTime(targetOut, ctx.currentTime + 1.0);
       out.connect(engine.master);
       this.gain = out;
       this.nodes.push(out);
 
-      if (themeId === 'temple'){
-        // BASE 숙성 솔바람 + MID 산속 숨결 + TOP Zen Bowl 실녹음
-        this.makeBed('brown', 'lowpass', 420, 0.7, 0.34, 0.09, 130);
-        this.makeBed('pink',  'bandpass', 260, 1.4, 0.075, 0.08, 65);
-        setTimeout(() => { if (this.active) this.playTopBowl(0.75); }, 900);
-        this.schedule(() => this.playTopBowl(0.68), 20000, 38000);
-      } else if (themeId === 'kyoto'){
-        // BASE 정원 바람 + MID 얕은 물 흐르는 소리 + TOP 스이킨쿠쓰/시시오도시 교차
-        this.makeBed('pink',  'lowpass', 580, 0.65, 0.16, 0.11, 140);
-        this.makeBed('pink',  'bandpass', 940, 1.1, 0.055, 0.17, 180);
-        let flip = false;
-        setTimeout(() => { if (this.active) this.playSuikinkutsu(); }, 1800);
-        this.schedule(() => {
-          flip = !flip;
-          if (flip) this.playShishiOdoshi();
-          else this.playSuikinkutsu();
-        }, 11000, 23000);
+      if (themeId === 'temple' || themeId === 'kyoto'){
+        // v0.9: 선택한 CC0 실녹음 베이스만 이음새 없이 루프 (추가 레이어는 다음 단계)
+        this.startRealLoop(themeId, 0.92, myRunId);
       } else if (themeId === 'nordic'){
         // BASE 숙성 안개 + MID 9.5초 호수 잔물결 + TOP 먼 물새 1마디
         this.makeBed('pink',  'lowpass', 690, 0.6, 0.14, 0.07, 110);
