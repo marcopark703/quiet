@@ -415,6 +415,7 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
 }
 
 /* ---------- dim overlay ---------- */
+html.is-overlay,html.is-overlay body{overflow:hidden !important;overscroll-behavior:none;}
 .dim-overlay{
   position:fixed;inset:0;z-index:100;background:#000;cursor:pointer;overflow:hidden;
   opacity:0;visibility:hidden;pointer-events:none;
@@ -600,7 +601,7 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
     </a>
     <div class="topbar-right">
       <span class="wake-chip" id="wakeChip" title="Screen Wake Lock API"><i aria-hidden="true"></i><span id="wakeChipText">화면 유지 지원</span></span>
-      <span class="version">v0.10.5</span>
+      <span class="version" id="appVersionTop">v0.10.6</span>
     </div>
   </div>
 </header>
@@ -761,10 +762,10 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
         <div class="field">
           <div class="field-label" id="srSoundLabel">기상 사운드</div>
           <div class="chip-row" id="srSoundChips" role="group" aria-labelledby="srSoundLabel">
-            <button class="chip" type="button" data-sound="bowl" aria-pressed="true">싱잉볼</button>
+            <button class="chip" type="button" data-sound="bird" aria-pressed="true">아침 새소리</button>
+            <button class="chip" type="button" data-sound="bowl" aria-pressed="false">싱잉볼</button>
+            <button class="chip" type="button" data-sound="chime" aria-pressed="false">풍경 소리</button>
             <button class="chip" type="button" data-sound="wind" aria-pressed="false">자연의 바람결</button>
-            <button class="chip" type="button" data-sound="pink" aria-pressed="false">핑크 노이즈</button>
-            <button class="chip" type="button" data-sound="brown" aria-pressed="false">Deep Brown</button>
           </div>
         </div>
         <div class="field">
@@ -787,8 +788,8 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
   </div>
 
   <footer class="site-foot">
-    <span><b>QUIET</b> · v0.8.1 — Deep Calm &amp; Sleep</span>
-    <span>소리는 브라우저에서 합성·재생됩니다 · Zen Bowl: CC0 실녹음</span>
+    <span><b>QUIET</b> · <span id="appVersionFoot">v0.10.6</span> — Deep Calm &amp; Sleep</span>
+    <span>소리는 브라우저에서 합성·재생됩니다 · 실녹음: CC0 1.0</span>
   </footer>
 
 </main>
@@ -846,7 +847,13 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
     bowl:   { name: 'Zen Bowl',   ko: '실제 티베트 싱잉볼 녹음 · 깊은 여운', tag: 'BOWL & OVERTONES', audio: true },
     cabin:  { name: 'Cabin Drift', ko: '비행기·자동차 항속 때의 포근한 울림', tag: 'WARM & STEADY', audio: true }
   };
-  const SUNRISE_SOUNDS = { wind: '자연의 바람결', bowl: '싱잉볼', pink: '핑크 노이즈', brown: 'Deep Brown' };
+  const APP_VERSION = 'v0.10.6';
+  const SUNRISE_SOUNDS = { bird: '아침 새소리', bowl: '싱잉볼', chime: '풍경 소리', wind: '자연의 바람결' };
+  const SUNRISE_REAL_URLS = {
+    bird:  './assets/top-kyoto-birdsong.mp3?v=2',
+    bowl:  './assets/top-temple-bowl.mp3?v=1',
+    chime: './assets/top-kyoto-chimes.mp3?v=1'
+  };
   const STORE_KEY = 'quiet.prefs.v01';
 
   const state = {
@@ -858,14 +865,14 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
     breath: true,
     volume: 60,
     wakeTime: '07:00',
-    wakeSound: 'bowl',
+    wakeSound: 'bird',
     wakeRamp: 10,
     sessionStart: 0,
     sessionEnd: 0,
     dimVisible: false,
     dimP: 0,
     dimClock: { p0: 0, t0: 0, end: 0, mode: 'open' },
-    sunrise: { active: false, targetAt: 0, rampAt: 0, progress: 0, phase: 'idle', sounding: false, sound: 'wind', rampMin: 10 }
+    sunrise: { active: false, targetAt: 0, rampAt: 0, progress: 0, phase: 'idle', sounding: false, sound: 'bird', rampMin: 10 }
   };
 
   function loadPrefs(){
@@ -2034,8 +2041,12 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
       }
     } catch (_) {}
   }
+  function syncOverlayLock(){
+    document.documentElement.classList.toggle('is-overlay', Boolean(state.dimVisible || state.sunrise.active));
+  }
   function showDim(){
     state.dimVisible = true;
+    syncOverlayLock();
     el.dimOverlay.classList.add('visible');
     el.dimOverlay.setAttribute('aria-hidden', 'false');
     dimGuardUntil = performance.now() + 450;
@@ -2049,6 +2060,7 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
   function hideDim(){
     if (!state.dimVisible) return;
     state.dimVisible = false;
+    syncOverlayLock();
     el.dimOverlay.classList.remove('visible');
     el.dimOverlay.setAttribute('aria-hidden', 'true');
     el.dimHint.classList.remove('show');
@@ -2196,6 +2208,85 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
   ============================================================ */
   let holdNow = null;
   let sunriseGuardUntil = 0;
+  let sunriseAudio = { timer: null, gain: null, nodes: [], buffers: {} };
+
+  function stopSunriseAudio(){
+    if (sunriseAudio.timer) { clearTimeout(sunriseAudio.timer); sunriseAudio.timer = null; }
+    sunriseAudio.nodes.forEach(n => { try { n.stop && n.stop(); n.disconnect && n.disconnect(); } catch (e) {} });
+    sunriseAudio.nodes = [];
+    if (sunriseAudio.gain) { try { sunriseAudio.gain.disconnect(); } catch (e) {} sunriseAudio.gain = null; }
+  }
+
+  async function preloadSunriseSound(kind){
+    const url = SUNRISE_REAL_URLS[kind];
+    if (!url || sunriseAudio.buffers[kind]) return sunriseAudio.buffers[kind] || null;
+    try {
+      engine.ensure();
+      const res = await fetch(url);
+      if (!res.ok) return null;
+      const arr = await res.arrayBuffer();
+      const buf = await engine.ctx.decodeAudioData(arr.slice(0));
+      sunriseAudio.buffers[kind] = buf;
+      return buf;
+    } catch (e) { return null; }
+  }
+
+  async function startSunriseAudio(kind){
+    stopSunriseAudio();
+    if (!SUNRISE_REAL_URLS[kind]) {
+      engine.addVoice(kind);
+      return;
+    }
+    const buf = await preloadSunriseSound(kind);
+    if (!state.sunrise.active || !state.sunrise.sounding) return;
+    if (!buf || !engine.ctx || !engine.master) {
+      engine.addVoice('wind');
+      return;
+    }
+    const ctx = engine.ctx;
+    const bus = ctx.createGain();
+    bus.gain.value = kind === 'chime' ? 0.65 : (kind === 'bowl' ? 0.8 : 0.72);
+    bus.connect(engine.master);
+    sunriseAudio.gain = bus;
+
+    const scheduleNext = () => {
+      if (!state.sunrise.active || !state.sunrise.sounding || !engine.ctx) return;
+      const now = ctx.currentTime;
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const g = ctx.createGain();
+      src.connect(g).connect(bus);
+      let dur = buf.duration;
+      let gap = 5.0;
+
+      if (kind === 'chime') {
+        const slice = Math.min(buf.duration, 6 + Math.random() * 4);
+        const maxOff = Math.max(0, buf.duration - slice - 0.1);
+        const off = Math.random() * maxOff;
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(1.0, now + 1.4);
+        g.gain.setValueAtTime(1.0, Math.max(now + 1.4, now + slice - 2.2));
+        g.gain.linearRampToValueAtTime(0.0001, now + slice);
+        src.start(now, off, slice);
+        dur = slice;
+        gap = 14 + Math.random() * 8;
+      } else if (kind === 'bird') {
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(1.0, now + 1.0);
+        g.gain.setValueAtTime(1.0, Math.max(now + 1.0, now + buf.duration - 1.2));
+        g.gain.linearRampToValueAtTime(0.0001, now + buf.duration);
+        src.start(now);
+        gap = 10.0;
+      } else {
+        g.gain.setValueAtTime(1.0, now);
+        src.start(now);
+        gap = 5.0;
+      }
+      sunriseAudio.nodes.push(src, g);
+      sunriseAudio.timer = setTimeout(scheduleNext, (dur + gap) * 1000);
+    };
+    scheduleNext();
+  }
 
   function startSunrise(){
     if (state.playing) stopSession();
@@ -2218,11 +2309,12 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
       progress: 0, phase: 'standby', sounding: false
     });
 
-    // 사용자 클릭(제스처) 시점에 AudioContext를 만들어 두어, 새벽에 제스처 없이도 소리가 날 수 있게 함
+    // 사용자 클릭(제스처) 시점에 AudioContext와 선택 음원을 미리 준비
     engine.ensure();
     engine.active = false;
     engine.fadeScale = 0;
     if (engine.ctx && engine.master) engine.master.gain.setTargetAtTime(0.0001, engine.ctx.currentTime, 0.05);
+    preloadSunriseSound(state.wakeSound);
 
     el.srMeta.textContent = `일출 ${fmtHM(targetAt)} · ${rampMin}분 전부터 밝아져요`;
     el.srGreeting.classList.remove('show');
@@ -2232,7 +2324,9 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
     el.srStage.style.opacity = '0';
     el.srClockWrap.style.opacity = '1';
     sunriseGuardUntil = performance.now() + 600;
+    syncOverlayLock();
     requestWakeLock();
+    enterFullscreen();
     sunriseRender(now);
     updateUI();
   }
@@ -2242,12 +2336,15 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
     state.sunrise.active = false;
     state.sunrise.phase = 'idle';
     state.sunrise.sounding = false;
+    stopSunriseAudio();
+    syncOverlayLock();
     el.sunriseScreen.classList.remove('visible');
     el.sunriseScreen.classList.remove('is-morning');
     el.sunriseScreen.setAttribute('aria-hidden', 'true');
     el.srGreeting.classList.remove('show');
     engine.stop(0.4);
     releaseWakeLock();
+    exitFullscreen();
     updateUI();
   }
 
@@ -2290,15 +2387,15 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
     el.sunriseScreen.classList.toggle('is-morning', morning);
     el.srGreeting.classList.toggle('show', morning);
 
-    // 소리 페이드인: 밝아짐 구간에 맞춰 0 → 1
+    // 소리 페이드인: 밝아짐 구간에 맞춰 아주 작게 시작해 최대 55%까지만 완만하게
     if (!s.sounding){
       s.sounding = true;
       engine.active = true;
       engine.fadeScale = 0;
       if (engine.ctx && engine.master) engine.master.gain.setTargetAtTime(0.0001, engine.ctx.currentTime, 0.05);
-      engine.addVoice(s.sound);
+      startSunriseAudio(s.sound);
     }
-    if (engine.active) engine.fadeTo(Math.pow(r, 1.7));
+    if (engine.active) engine.fadeTo(Math.pow(r, 2.2) * 0.55);
   }
 
   el.sunriseScreen.addEventListener('click', () => {
@@ -2449,6 +2546,9 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
      init
   ============================================================ */
   loadPrefs();
+  const vt = $('#appVersionTop'), vf = $('#appVersionFoot');
+  if (vt) vt.textContent = APP_VERSION;
+  if (vf) vf.textContent = APP_VERSION;
   renderPreset();
   renderTheme();
   renderTimer();
