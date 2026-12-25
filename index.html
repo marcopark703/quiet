@@ -601,7 +601,7 @@ html.is-overlay,html.is-overlay body{overflow:hidden !important;overscroll-behav
     </a>
     <div class="topbar-right">
       <span class="wake-chip" id="wakeChip" title="Screen Wake Lock API"><i aria-hidden="true"></i><span id="wakeChipText">화면 유지 지원</span></span>
-      <span class="version" id="appVersionTop">v0.10.7</span>
+      <span class="version" id="appVersionTop">v0.10.8</span>
     </div>
   </div>
 </header>
@@ -788,7 +788,7 @@ html.is-overlay,html.is-overlay body{overflow:hidden !important;overscroll-behav
   </div>
 
   <footer class="site-foot">
-    <span><b>QUIET</b> · <span id="appVersionFoot">v0.10.7</span> — Deep Calm &amp; Sleep</span>
+    <span><b>QUIET</b> · <span id="appVersionFoot">v0.10.8</span> — Deep Calm &amp; Sleep</span>
     <span>소리는 브라우저에서 합성·재생됩니다 · 실녹음: CC0 1.0</span>
   </footer>
 
@@ -847,7 +847,7 @@ html.is-overlay,html.is-overlay body{overflow:hidden !important;overscroll-behav
     bowl:   { name: 'Zen Bowl',   ko: '실제 티베트 싱잉볼 녹음 · 깊은 여운', tag: 'BOWL & OVERTONES', audio: true },
     cabin:  { name: 'Cabin Drift', ko: '비행기·자동차 항속 때의 포근한 울림', tag: 'WARM & STEADY', audio: true }
   };
-  const APP_VERSION = 'v0.10.7';
+  const APP_VERSION = 'v0.10.8';
   const SUNRISE_SOUNDS = { bird: '아침 새소리', bowl: '싱잉볼', chime: '풍경 소리', wind: '자연의 바람결' };
   const SUNRISE_REAL_URLS = {
     bird:  './assets/top-kyoto-birdsong.mp3?v=2',
@@ -2563,6 +2563,7 @@ html.is-overlay,html.is-overlay body{overflow:hidden !important;overscroll-behav
       const v = makeVoice(kind);
       if (!v) { stopSunrisePreview(); return; }
       v.out.disconnect();
+      v.out.gain.setValueAtTime(1, ctx.currentTime);
       v.out.connect(g);
       v.start();
       const now = ctx.currentTime;
