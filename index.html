@@ -601,7 +601,7 @@ html.is-overlay,html.is-overlay body{overflow:hidden !important;overscroll-behav
     </a>
     <div class="topbar-right">
       <span class="wake-chip" id="wakeChip" title="Screen Wake Lock API"><i aria-hidden="true"></i><span id="wakeChipText">화면 유지 지원</span></span>
-      <span class="version" id="appVersionTop">v0.10.6</span>
+      <span class="version" id="appVersionTop">v0.10.7</span>
     </div>
   </div>
 </header>
@@ -788,7 +788,7 @@ html.is-overlay,html.is-overlay body{overflow:hidden !important;overscroll-behav
   </div>
 
   <footer class="site-foot">
-    <span><b>QUIET</b> · <span id="appVersionFoot">v0.10.6</span> — Deep Calm &amp; Sleep</span>
+    <span><b>QUIET</b> · <span id="appVersionFoot">v0.10.7</span> — Deep Calm &amp; Sleep</span>
     <span>소리는 브라우저에서 합성·재생됩니다 · 실녹음: CC0 1.0</span>
   </footer>
 
@@ -847,7 +847,7 @@ html.is-overlay,html.is-overlay body{overflow:hidden !important;overscroll-behav
     bowl:   { name: 'Zen Bowl',   ko: '실제 티베트 싱잉볼 녹음 · 깊은 여운', tag: 'BOWL & OVERTONES', audio: true },
     cabin:  { name: 'Cabin Drift', ko: '비행기·자동차 항속 때의 포근한 울림', tag: 'WARM & STEADY', audio: true }
   };
-  const APP_VERSION = 'v0.10.6';
+  const APP_VERSION = 'v0.10.7';
   const SUNRISE_SOUNDS = { bird: '아침 새소리', bowl: '싱잉볼', chime: '풍경 소리', wind: '자연의 바람결' };
   const SUNRISE_REAL_URLS = {
     bird:  './assets/top-kyoto-birdsong.mp3?v=2',
@@ -2079,6 +2079,7 @@ html.is-overlay,html.is-overlay body{overflow:hidden !important;overscroll-behav
      sleep session (play + timer + dim)
   ============================================================ */
   function startSession(){
+    stopSunrisePreview();
     if (state.playing) return;
     const now = Date.now();
     state.playing = true;
@@ -2289,6 +2290,7 @@ html.is-overlay,html.is-overlay body{overflow:hidden !important;overscroll-behav
   }
 
   function startSunrise(){
+    stopSunrisePreview();
     if (state.playing) stopSession();
     else if (state.dimVisible) hideDim();
 
@@ -2521,10 +2523,63 @@ html.is-overlay,html.is-overlay body{overflow:hidden !important;overscroll-behav
 
   $$('#timerChips .chip').forEach(b => b.addEventListener('click', () => setTimer(Number(b.dataset.min))));
 
+  let srPreview = { sound: null, timer: null, gain: null, node: null, voice: null };
+  function stopSunrisePreview(){
+    if (srPreview.timer) { clearTimeout(srPreview.timer); srPreview.timer = null; }
+    if (srPreview.node) { try { srPreview.node.stop(); srPreview.node.disconnect(); } catch (e) {} srPreview.node = null; }
+    if (srPreview.voice) { try { srPreview.voice.stop(); } catch (e) {} srPreview.voice = null; }
+    if (srPreview.gain) { try { srPreview.gain.disconnect(); } catch (e) {} srPreview.gain = null; }
+    srPreview.sound = null;
+  }
+  async function playSunrisePreview(kind){
+    if (srPreview.sound === kind) { stopSunrisePreview(); return; }
+    stopSunrisePreview();
+    if (state.playing) stopSession();
+    engine.ensure();
+    if (!engine.ctx) return;
+    const ctx = engine.ctx;
+    srPreview.sound = kind;
+    const targetVol = (state.volume / 100) * 0.55;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, ctx.currentTime);
+    g.connect(ctx.destination);
+    srPreview.gain = g;
+
+    if (SUNRISE_REAL_URLS[kind]) {
+      const buf = await preloadSunriseSound(kind);
+      if (srPreview.sound !== kind || !buf) { stopSunrisePreview(); return; }
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const dur = Math.min(6.0, buf.duration);
+      const now = ctx.currentTime;
+      src.connect(g);
+      g.gain.linearRampToValueAtTime(Math.max(0.0001, targetVol), now + 0.45);
+      g.gain.setValueAtTime(Math.max(0.0001, targetVol), Math.max(now + 0.45, now + dur - 1.0));
+      g.gain.linearRampToValueAtTime(0.0001, now + dur);
+      src.start(now, 0, dur);
+      srPreview.node = src;
+      srPreview.timer = setTimeout(stopSunrisePreview, (dur + 0.15) * 1000);
+    } else {
+      const v = makeVoice(kind);
+      if (!v) { stopSunrisePreview(); return; }
+      v.out.disconnect();
+      v.out.connect(g);
+      v.start();
+      const now = ctx.currentTime;
+      g.gain.linearRampToValueAtTime(Math.max(0.0001, targetVol), now + 0.5);
+      g.gain.setValueAtTime(Math.max(0.0001, targetVol), now + 4.9);
+      g.gain.linearRampToValueAtTime(0.0001, now + 6.0);
+      srPreview.voice = v;
+      srPreview.timer = setTimeout(stopSunrisePreview, 6150);
+    }
+  }
+
   $$('#srSoundChips .chip').forEach(b => b.addEventListener('click', () => {
-    state.wakeSound = b.dataset.sound;
+    const kind = b.dataset.sound;
+    state.wakeSound = kind;
     savePrefs();
     renderSunriseChips();
+    playSunrisePreview(kind);
   }));
   $$('#srRampChips .chip').forEach(b => b.addEventListener('click', () => {
     state.wakeRamp = Number(b.dataset.ramp);
