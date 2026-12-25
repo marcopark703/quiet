@@ -1,5 +1,5 @@
 /* QUIET v0.1 — 최소 오프라인 셸 (정적 파일 캐시) */
-const CACHE = 'quiet-v0.9-14';
+const CACHE = 'quiet-v0.10-0';
 const ASSETS = [
   './',
   './index.html',
@@ -17,10 +17,14 @@ const ASSETS = [
   './assets/top-nordic-rain.mp3?v=1',
   './assets/base-teahouse.mp3?v=2',
   './assets/mid-teahouse-murmur.mp3?v=1',
+  './assets/base-victoria.mp3?v=1',
+  './assets/base-yeosu.mp3?v=1',
   './assets/theme-korean-temple.jpg',
   './assets/theme-kyoto-garden.jpg',
   './assets/theme-nordic-lake.jpg',
-  './assets/theme-night-teahouse.jpg'
+  './assets/theme-night-teahouse.jpg',
+  './assets/theme-victoria-fireplace.jpg',
+  './assets/theme-yeosu-ocean.jpg'
 ];
 
 self.addEventListener('install', (event) => {

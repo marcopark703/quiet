@@ -350,7 +350,7 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
 .site-foot b{font-weight:500;color:var(--muted);letter-spacing:.2em;}
 
 /* ---------- theme photo cards (v0.7 Ambilight) ---------- */
-.theme-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;}
+.theme-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;}
 .theme-card{
   position:relative;display:flex;flex-direction:column;text-align:left;padding:0;overflow:hidden;
   border-radius:16px;border:1px solid rgba(255,255,255,.09);background:#0E1222;color:var(--text);
@@ -385,8 +385,15 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
 .theme-meta{padding:12px 14px 13px;display:flex;flex-direction:column;gap:2px;}
 .theme-meta b{font-size:14.5px;font-weight:600;color:var(--text);letter-spacing:-.01em;}
 .theme-meta small{font-size:12px;color:var(--muted);line-height:1.4;}
+@media (max-width:900px){
+  .theme-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+}
 @media (max-width:620px){
-  .theme-grid{grid-template-columns:minmax(0,1fr);gap:12px;}
+  .theme-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+  .theme-meta{padding:9px 10px 10px;}
+  .theme-meta b{font-size:13px;}
+  .theme-meta small{font-size:11px;}
+  .theme-badge{top:7px;left:7px;padding:3px 7px;font-size:9px;}
 }
 
 /* ---------- dim overlay ---------- */
@@ -526,7 +533,7 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
   .transport-panel{padding:16px 18px;gap:14px;}
   .transport-actions{flex-direction:column;align-items:stretch;gap:12px;flex-basis:100%;}
   .play-btn{width:100%;}
-  .volume{max-width:none;}
+  .volume{flex:none;width:100%;max-width:none;}
   .now-mark{width:46px;height:46px;}
   .now-copy b{font-size:19px;}
   .preset-grid{grid-template-columns:minmax(0,1fr);}
@@ -575,7 +582,7 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
     </a>
     <div class="topbar-right">
       <span class="wake-chip" id="wakeChip" title="Screen Wake Lock API"><i aria-hidden="true"></i><span id="wakeChipText">화면 유지 지원</span></span>
-      <span class="version">v0.6.1</span>
+      <span class="version">v0.10.0</span>
     </div>
   </div>
 </header>
@@ -649,15 +656,23 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
         </button>
         <button class="theme-card" type="button" data-theme="kyoto" aria-pressed="false">
           <span class="theme-thumb"><span class="theme-badge">02 · 교토 정원</span><img src="./assets/theme-kyoto-garden.jpg" alt="교토 선 정원 이끼와 대나무 수조" loading="eager"></span>
-          <span class="theme-meta"><b>교토 선(禪) 정원</b><small>BASE 물소리 · MID 새소리 · TOP 차임벨</small></span>
+          <span class="theme-meta"><b>교토 선(禪) 정원</b><small>BASE 물소리(절반) · MID 새소리(20%) · TOP 차임벨</small></span>
         </button>
         <button class="theme-card" type="button" data-theme="nordic" aria-pressed="false">
           <span class="theme-thumb"><span class="theme-badge">03 · 북유럽 호수</span><img src="./assets/theme-nordic-lake.jpg" alt="북유럽 호숫가 블루아워" loading="eager"></span>
-          <span class="theme-meta"><b>북유럽 호숫가</b><small>BASE 호수 잔물결 · TOP 시골 빗방울</small></span>
+          <span class="theme-meta"><b>북유럽 호숫가</b><small>BASE 호수 잔물결 · TOP 빗방울 (-30%)</small></span>
         </button>
         <button class="theme-card" type="button" data-theme="teahouse" aria-pressed="false">
           <span class="theme-thumb"><span class="theme-badge">04 · 고요한 찻집</span><img src="./assets/theme-night-teahouse.jpg" alt="비 오는 밤 고요한 찻집 창가" loading="eager"></span>
           <span class="theme-meta"><b>고요한 찻집 (밤)</b><small>BASE 카페 웅성임 · SUB 창가 밤비</small></span>
+        </button>
+        <button class="theme-card" type="button" data-theme="victoria" aria-pressed="false">
+          <span class="theme-thumb"><span class="theme-badge">05 · 빅토리아 벽난로</span><img src="./assets/theme-victoria-fireplace.jpg" alt="캐나다 빅토리아 섬 통나무 롯지 벽난로와 창밖 연못" loading="eager"></span>
+          <span class="theme-meta"><b>빅토리아 섬 벽난로</b><small>BASE 장작 타닥임 (통나무 롯지)</small></span>
+        </button>
+        <button class="theme-card" type="button" data-theme="yeosu" aria-pressed="false">
+          <span class="theme-thumb"><span class="theme-badge">06 · 여수 밤바다</span><img src="./assets/theme-yeosu-ocean.jpg" alt="초여름 전 나른한 여수 밤바다" loading="eager"></span>
+          <span class="theme-meta"><b>여수 밤바다 (파도)</b><small>BASE 나른한 밤 파도 (저역 정리)</small></span>
         </button>
       </div>
       <div class="switch-row" style="margin-top:14px;">
@@ -726,10 +741,10 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
       <div class="field-label" id="timerLabel">취침 타이머</div>
       <div class="chip-row" id="timerChips" role="group" aria-labelledby="timerLabel">
         <button class="chip" type="button" data-min="15" aria-pressed="false">15분</button>
-        <button class="chip" type="button" data-min="30" aria-pressed="false">30분</button>
+        <button class="chip" type="button" data-min="30" aria-pressed="true">30분</button>
         <button class="chip" type="button" data-min="45" aria-pressed="false">45분</button>
         <button class="chip" type="button" data-min="60" aria-pressed="false">60분</button>
-        <button class="chip" type="button" data-min="0" aria-pressed="true">계속</button>
+        <button class="chip" type="button" data-min="0" aria-pressed="false">계속</button>
       </div>
 
       <div class="switch-row dim-row">
@@ -763,7 +778,7 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
       <div class="sunrise-controls">
         <div class="field">
           <label class="field-label" for="wakeTime">기상 시각</label>
-          <input class="time-input" id="wakeTime" type="time" value="06:30" step="60">
+          <input class="time-input" id="wakeTime" type="time" value="07:00" step="60">
         </div>
         <div class="field">
           <div class="field-label" id="srSoundLabel">기상 사운드</div>
@@ -859,12 +874,12 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
   const state = {
     preset: 'bowl',
     playing: false,
-    timerMin: 0,          // 0 = 계속
+    timerMin: 30,         // v0.10.0 기본 평균값: 30분 (0 = 계속)
     dim: true,
     colorMode: 'auto',    // 'auto' (소리 매칭) | 'slate' (낮 휴식)
     breath: true,
     volume: 60,
-    wakeTime: '06:30',
+    wakeTime: '07:00',
     wakeSound: 'bowl',
     wakeRamp: 10,
     sessionStart: 0,
@@ -1531,14 +1546,14 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
       name: '교토 선(禪) 정원',
       img: './assets/theme-kyoto-garden.jpg',
       bright: 0.74, sat: 1.32, preset: 'bowl',
-      accordLabel: '물소리(50%) · 차임벨(40% · 6~10초 조각/14~24초 여백) · 새소리(60% · 10초 여백)',
+      accordLabel: '물소리(절반 · 0.23) · 차임벨(40% · 6~10초 조각/14~24초 여백) · 새소리(20% · 0.10/10초 여백)',
       desc: '앰비라이트 · 이끼 초록 & 자갈 회색 (균일 광량)'
     },
     nordic: {
       name: '북유럽 호숫가',
       img: './assets/theme-nordic-lake.jpg',
       bright: 0.52, sat: 1.32, preset: 'pink',
-      accordLabel: 'BASE 호숫가 잔물결(루프 · fs-464801) · TOP 시골 빗방울(루프 · fs-200271)',
+      accordLabel: 'BASE 호숫가 잔물결(0.64 · fs-464801) · TOP 시골 빗방울(0.50 · fs-200271)',
       desc: '앰비라이트 · 피오르 블루 & 은빛 안개 (균일 광량)'
     },
     teahouse: {
@@ -1547,6 +1562,20 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
       bright: 1.25, sat: 1.48, preset: 'brown',
       accordLabel: 'BASE 카페 테이블 웅성임(메인 루프 · fs-508377) · SUB 밤 도시 창가 빗소리(절반 · fs-380651)',
       desc: '앰비라이트 · 월넛 우드 & 앰버 촛불 (균일 광량)'
+    },
+    victoria: {
+      name: '빅토리아 섬 벽난로',
+      img: './assets/theme-victoria-fireplace.jpg',
+      bright: 1.17, sat: 1.38, preset: 'brown',
+      accordLabel: 'BASE 통나무 롯지 벽난로(루프 · fs-138018)',
+      desc: '앰비라이트 · 장작 앰버 & 저녁 연못 블루 (균일 광량)'
+    },
+    yeosu: {
+      name: '여수 밤바다 (파도)',
+      img: './assets/theme-yeosu-ocean.jpg',
+      bright: 1.24, sat: 1.36, preset: 'pink',
+      accordLabel: 'BASE 나른한 밤 파도(루프 · fs-531015 · 저역 정리)',
+      desc: '앰비라이트 · 인디고 밤바다 & 은빛 윤슬 (균일 광량)'
     }
   };
   let activeThemeId = localStorage.getItem('quiet_theme_v7') || 'temple';
@@ -1561,14 +1590,16 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
     temple:   './assets/base-temple.mp3?v=1',
     kyoto:    './assets/base-kyoto.mp3?v=2',
     nordic:   './assets/base-nordic.mp3?v=2',
-    teahouse: './assets/base-teahouse.mp3?v=2'
+    teahouse: './assets/base-teahouse.mp3?v=2',
+    victoria: './assets/base-victoria.mp3?v=1',
+    yeosu:    './assets/base-yeosu.mp3?v=1'
   };
   const REAL_TOP_URLS = {
     temple: './assets/top-temple-bowl.mp3?v=1'
   };
   const KYOTO_CHIMES    = { key: 'kyoto_chimes',    url: './assets/top-kyoto-chimes.mp3?v=1',     gain: 0.34 };
-  const KYOTO_BIRDS     = { key: 'kyoto_birdsong',  url: './assets/top-kyoto-birdsong.mp3?v=2',   gain: 0.51, gapSec: 10.0 };
-  const NORDIC_RAIN     = { key: 'nordic_rain',     url: './assets/top-nordic-rain.mp3?v=1',      gain: 0.72 };
+  const KYOTO_BIRDS     = { key: 'kyoto_birdsong',  url: './assets/top-kyoto-birdsong.mp3?v=2',   gain: 0.10, gapSec: 10.0 };
+  const NORDIC_RAIN     = { key: 'nordic_rain',     url: './assets/top-nordic-rain.mp3?v=1',      gain: 0.50 };
   const TEAHOUSE_MURMUR = { key: 'teahouse_murmur', url: './assets/mid-teahouse-murmur.mp3?v=1',  gain: 0.88 };
   const realBaseBank = {
     buffers: {},
@@ -1800,8 +1831,16 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
       this.nodes.push(out);
 
       if (REAL_BASE_URLS[themeId]){
-        // v0.9.7: 교토는 물소리(50%) + 교토 사찰 정원 + Wild Songbird (fs-125781) 3종 동시 개별 루프
-        const baseGain = (themeId === 'kyoto' || themeId === 'teahouse') ? 0.46 : 0.92;
+        // v0.10.0: 테마별 정교한 베이스 볼륨 매칭 (교토 0.23, 북유럽 0.64, 여수 0.62, 찻집 0.46, 벽난로 0.90, 산사 0.92)
+        const baseGainMap = {
+          temple: 0.92,
+          kyoto: 0.23,
+          nordic: 0.64,
+          teahouse: 0.46,
+          victoria: 0.90,
+          yeosu: 0.62
+        };
+        const baseGain = baseGainMap[themeId] ?? 0.85;
         this.startRealLoop(themeId, baseGain, myRunId);
         if (themeId === 'temple' && REAL_TOP_URLS.temple){
           // v0.9.6: Soft High Singing Bowl (fs-170670) 원본 피치/음량, 5초 후 첫 타격, 끝 무음(6.6s) + 5s 추가 휴식 후 반복
