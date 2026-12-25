@@ -1,12 +1,14 @@
 /* QUIET v0.1 — 최소 오프라인 셸 (정적 파일 캐시) */
-const CACHE = 'quiet-v0.10-3';
+const CACHE = 'quiet-v0.10-4';
 const ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
   './quiet-icon.svg',
-  './quiet-icon-192.png',
+  './favicon-32.png?v=1',
+  './quiet-icon-192.png?v=1',
   './quiet-icon-512.png',
+  './quiet-og.png?v=1',
   './assets/zen-bowl-real.mp3?v=4',
   './assets/base-temple.mp3?v=1',
   './assets/top-temple-bowl.mp3?v=1',
