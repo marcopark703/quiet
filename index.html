@@ -582,7 +582,7 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
     </a>
     <div class="topbar-right">
       <span class="wake-chip" id="wakeChip" title="Screen Wake Lock API"><i aria-hidden="true"></i><span id="wakeChipText">화면 유지 지원</span></span>
-      <span class="version">v0.10.1</span>
+      <span class="version">v0.10.2</span>
     </div>
   </div>
 </header>
@@ -652,19 +652,19 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
       <div class="theme-grid" id="themeGrid" role="group" aria-label="공간 테마">
         <button class="theme-card is-selected" type="button" data-theme="temple" aria-pressed="true">
           <span class="theme-thumb"><span class="theme-badge">01 · 한국 산사</span><img src="./assets/theme-korean-temple.jpg" alt="한국 산사 새벽 소나무와 한옥" loading="eager"></span>
-          <span class="theme-meta"><b>한국 산사 (새벽)</b><small>BASE 산바람 · TOP 싱잉볼</small></span>
+          <span class="theme-meta"><b>한국 산사 (새벽)</b><small>솔바람과 멀리서 잦아드는 싱잉볼의 고요한 새벽</small></span>
         </button>
         <button class="theme-card" type="button" data-theme="kyoto" aria-pressed="false">
           <span class="theme-thumb"><span class="theme-badge">02 · 교토 정원</span><img src="./assets/theme-kyoto-garden.jpg" alt="교토 선 정원 이끼와 대나무 수조" loading="eager"></span>
-          <span class="theme-meta"><b>교토 선(禪) 정원</b><small>BASE 물소리(절반) · MID 새소리(20%) · TOP 차임벨</small></span>
+          <span class="theme-meta"><b>교토 선(禪) 정원</b><small>이끼 젖은 정원, 느린 물소리와 스쳐 가는 바람</small></span>
         </button>
         <button class="theme-card" type="button" data-theme="nordic" aria-pressed="false">
           <span class="theme-thumb"><span class="theme-badge">03 · 북유럽 호수</span><img src="./assets/theme-nordic-lake.jpg" alt="북유럽 호숫가 블루아워" loading="eager"></span>
-          <span class="theme-meta"><b>북유럽 호숫가</b><small>BASE 호수 물소리(절반) · TOP 시골 빗방울</small></span>
+          <span class="theme-meta"><b>북유럽 호숫가</b><small>푸른 어스름 호숫가에 잔잔히 닿는 물결과 가랑비</small></span>
         </button>
         <button class="theme-card" type="button" data-theme="teahouse" aria-pressed="false">
           <span class="theme-thumb"><span class="theme-badge">04 · 비 오는 카페</span><img src="./assets/theme-night-teahouse.jpg" alt="비 오는 밤 카페 창가" loading="eager"></span>
-          <span class="theme-meta"><b>비 오는 카페</b><small>BASE 카페 웅성임 · SUB 창가 밤비</small></span>
+          <span class="theme-meta"><b>비 오는 카페</b><small>창밖엔 밤비, 안쪽엔 카페의 화이트 노이즈</small></span>
         </button>
         <button class="theme-card" type="button" data-theme="victoria" aria-pressed="false">
           <span class="theme-thumb"><span class="theme-badge">05 · 오두막 벽난로</span><img src="./assets/theme-victoria-fireplace.jpg" alt="캐나다 빅토리아 섬 통나무 오두막 벽난로와 창밖 연못" loading="eager"></span>
@@ -672,15 +672,8 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
         </button>
         <button class="theme-card" type="button" data-theme="yeosu" aria-pressed="false">
           <span class="theme-thumb"><span class="theme-badge">06 · 여수 밤바다</span><img src="./assets/theme-yeosu-ocean.jpg" alt="초여름 전 나른한 여수 밤바다" loading="eager"></span>
-          <span class="theme-meta"><b>여수 밤바다 (파도)</b><small>BASE 나른한 밤 파도 (저역 정리)</small></span>
+          <span class="theme-meta"><b>여수 밤바다 (파도)</b><small>여름이 오기 전, 나른하게 밀려오는 밤바다</small></span>
         </button>
-      </div>
-      <div class="switch-row" style="margin-top:14px;">
-        <div class="switch-copy">
-          <b>공간 사운드 조향 (3층 어코드)</b>
-          <small id="accordDesc">선택한 공간의 Base·Mid·Top 레이어를 겹쳐 재생합니다. 끄면 아래 단일 사운드만 재생돼요.</small>
-        </div>
-        <button class="switch" id="accordToggle" type="button" role="switch" aria-checked="true" aria-label="공간 사운드 조향"><i></i></button>
       </div>
     </section>
 
@@ -1539,42 +1532,42 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
       name: '한국 산사 (새벽)',
       img: './assets/theme-korean-temple.jpg',
       bright: 0.99, sat: 1.48, preset: 'bowl',
-      accordLabel: 'BASE Forest Wind with Crows · TOP Soft High Singing Bowl (5초 후 · 11.6초 여백 반복)',
+      accordLabel: '솔바람과 멀리서 잦아드는 싱잉볼의 고요한 새벽',
       desc: '앰비라이트 · 솔빛 그린 & 한옥 브라운 (균일 광량)'
     },
     kyoto: {
       name: '교토 선(禪) 정원',
       img: './assets/theme-kyoto-garden.jpg',
       bright: 0.74, sat: 1.32, preset: 'bowl',
-      accordLabel: '물소리(절반 · 0.23) · 차임벨(40% · 6~10초 조각/14~24초 여백) · 새소리(20% · 0.10/10초 여백)',
+      accordLabel: '이끼 젖은 정원, 느린 물소리와 스쳐 가는 바람',
       desc: '앰비라이트 · 이끼 초록 & 자갈 회색 (균일 광량)'
     },
     nordic: {
       name: '북유럽 호숫가',
       img: './assets/theme-nordic-lake.jpg',
       bright: 0.52, sat: 1.32, preset: 'pink',
-      accordLabel: 'BASE 호수 물소리(절반 · 0.46 · fs-464801) · TOP 시골 빗방울(원래 · 0.72 · fs-200271)',
+      accordLabel: '푸른 어스름 호숫가에 잔잔히 닿는 물결과 가랑비',
       desc: '앰비라이트 · 피오르 블루 & 은빛 안개 (균일 광량)'
     },
     teahouse: {
       name: '비 오는 카페',
       img: './assets/theme-night-teahouse.jpg',
       bright: 1.25, sat: 1.48, preset: 'brown',
-      accordLabel: 'BASE 카페 테이블 웅성임(메인 루프 · fs-508377) · SUB 밤 도시 창가 빗소리(절반 · fs-380651)',
+      accordLabel: '창밖엔 밤비, 안쪽엔 카페의 화이트 노이즈',
       desc: '앰비라이트 · 월넛 우드 & 앰버 촛불 (균일 광량)'
     },
     victoria: {
       name: '통나무 오두막 벽난로',
       img: './assets/theme-victoria-fireplace.jpg',
       bright: 1.17, sat: 1.38, preset: 'brown',
-      accordLabel: '빅토리아 섬, 연못 보이는 오두막의 밤 벽난로 (fs-138018)',
+      accordLabel: '빅토리아 섬, 연못 보이는 오두막의 밤 벽난로',
       desc: '앰비라이트 · 장작 앰버 & 저녁 연못 블루 (균일 광량)'
     },
     yeosu: {
       name: '여수 밤바다 (파도)',
       img: './assets/theme-yeosu-ocean.jpg',
       bright: 1.24, sat: 1.36, preset: 'pink',
-      accordLabel: 'BASE 나른한 밤 파도(루프 · fs-531015 · 저역 정리)',
+      accordLabel: '여름이 오기 전, 나른하게 밀려오는 밤바다',
       desc: '앰비라이트 · 인디고 밤바다 & 은빛 윤슬 (균일 광량)'
     }
   };
@@ -1599,7 +1592,7 @@ input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;b
   };
   const KYOTO_CHIMES    = { key: 'kyoto_chimes',    url: './assets/top-kyoto-chimes.mp3?v=1',     gain: 0.34 };
   const KYOTO_BIRDS     = { key: 'kyoto_birdsong',  url: './assets/top-kyoto-birdsong.mp3?v=2',   gain: 0.10, gapSec: 10.0 };
-  const NORDIC_RAIN     = { key: 'nordic_rain',     url: './assets/top-nordic-rain.mp3?v=1',      gain: 0.72 };
+  const NORDIC_RAIN     = { key: 'nordic_rain',     url: './assets/top-nordic-rain.mp3?v=1',      gain: 0.50 };
   const TEAHOUSE_MURMUR = { key: 'teahouse_murmur', url: './assets/mid-teahouse-murmur.mp3?v=1',  gain: 0.88 };
   const realBaseBank = {
     buffers: {},
