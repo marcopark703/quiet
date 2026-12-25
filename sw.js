@@ -1,11 +1,12 @@
 /* QUIET v0.1 — 최소 오프라인 셸 (정적 파일 캐시) */
-const CACHE = 'quiet-v0.10-4';
+const CACHE = 'quiet-v0.10-5';
 const ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './quiet-icon.svg',
-  './favicon-32.png?v=1',
+  './assets/quiet-emblem-gold.png?v=1',
+  './favicon-32.png?v=2',
+  './favicon-64.png?v=2',
   './quiet-icon-192.png?v=1',
   './quiet-icon-512.png',
   './quiet-og.png?v=1',
